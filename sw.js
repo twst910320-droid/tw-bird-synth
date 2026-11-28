@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tw-bird-synth-v2';
+const CACHE_NAME = 'tw-bird-synth-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -21,8 +21,15 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// 改用「網路優先、斷網讀快取」策略，之後更新程式不會再被舊快取卡住
 self.addEventListener('fetch', (e) => {
   e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request))
+    fetch(e.request)
+      .then((res) => {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });

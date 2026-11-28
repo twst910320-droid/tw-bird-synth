@@ -234,7 +234,7 @@
       </div>
       <div class="right-info">
         <div class="vol-text" id="volDisplay">音量 60%</div>
-        <div class="sub-info" id="dspDisplay">0/8 聲 DSP 12%</div>
+        <div class="sub-info" id="dspDisplay">0/8 聲 v3.0</div>
       </div>
     </div>
 
@@ -280,20 +280,20 @@
 </div>
 
 <script>
-// 12 大鳥類鳴管物理模型 (擬真聲學：純音疊加泛音、平滑頻率曲線、氣息雜訊、森林空間殘響)
+// 12 大雙鳴管物理聲學模型 (v3: 逐取樣點非線性鳴管合成 + 氣流亂流 + 多段式樂句文法)
 const FAMILY_MODELS = {
-  "鴉科":   { f1: 1150, f2: 780,  dur: 0.28, contour: "rasp",   harm: 0.35, amF: 58, amD: 0.55, notes: 2, gap: 0.14, breath: 0.28 },
-  "畫眉":   { f1: 2300, f2: 3700, dur: 0.16, contour: "arch",   harm: 0.12, amF: 16, amD: 0.15, notes: 4, gap: 0.07, breath: 0.06 },
-  "鳴禽":   { f1: 3500, f2: 4900, dur: 0.09, contour: "chirp",  harm: 0.08, amF: 28, amD: 0.12, notes: 5, gap: 0.05, breath: 0.05 },
-  "敲擊":   { f1: 920,  f2: 890,  dur: 0.07, contour: "wood",   harm: 0.20, amF: 0,  amD: 0,    notes: 6, gap: 0.12, breath: 0.12 },
-  "猛禽":   { f1: 3200, f2: 2050, dur: 0.62, contour: "glide",  harm: 0.18, amF: 14, amD: 0.18, notes: 1, gap: 0.35, breath: 0.16 },
-  "貓頭鷹": { f1: 540,  f2: 470,  dur: 0.42, contour: "hoot",   harm: 0.04, amF: 6,  amD: 0.10, notes: 2, gap: 0.36, breath: 0.08 },
-  "鴿鳩":   { f1: 620,  f2: 560,  dur: 0.24, contour: "coo",    harm: 0.05, amF: 22, amD: 0.28, notes: 3, gap: 0.16, breath: 0.07 },
-  "杜鵑":   { f1: 1580, f2: 1220, dur: 0.20, contour: "cuckoo", harm: 0.04, amF: 4,  amD: 0.05, notes: 2, gap: 0.18, breath: 0.05 },
-  "雁鴨":   { f1: 950,  f2: 720,  dur: 0.20, contour: "rasp",   harm: 0.32, amF: 44, amD: 0.50, notes: 3, gap: 0.11, breath: 0.22 },
-  "水鳥":   { f1: 2700, f2: 3500, dur: 0.13, contour: "up",     harm: 0.10, amF: 18, amD: 0.15, notes: 3, gap: 0.09, breath: 0.08 },
-  "雉雞":   { f1: 1180, f2: 850,  dur: 0.22, contour: "rasp",   harm: 0.28, amF: 48, amD: 0.45, notes: 3, gap: 0.10, breath: 0.20 },
-  "夜鷹":   { f1: 2150, f2: 2650, dur: 0.07, contour: "up",     harm: 0.12, amF: 0,  amD: 0,    notes: 1, gap: 0.45, breath: 0.06 }
+  "鴉科":   { fMin: 750,  fMax: 1550, style: "caw",     drive: 2.8, jitter: 0.045, breath: 0.35, phraseLen: [2, 4] },
+  "畫眉":   { fMin: 1800, fMax: 4200, style: "melodic", drive: 1.3, jitter: 0.015, breath: 0.08, phraseLen: [3, 6] },
+  "鳴禽":   { fMin: 3000, fMax: 6200, style: "warble",  drive: 1.2, jitter: 0.020, breath: 0.06, phraseLen: [4, 8] },
+  "敲擊":   { fMin: 820,  fMax: 1150, style: "wood",    drive: 1.8, jitter: 0.010, breath: 0.14, phraseLen: [5, 9] },
+  "猛禽":   { fMin: 1900, fMax: 3600, style: "scream",  drive: 2.1, jitter: 0.025, breath: 0.22, phraseLen: [1, 2] },
+  "貓頭鷹": { fMin: 420,  fMax: 680,  style: "hoot",    drive: 1.1, jitter: 0.012, breath: 0.12, phraseLen: [2, 3] },
+  "鴿鳩":   { fMin: 500,  fMax: 760,  style: "coo",     drive: 1.15,jitter: 0.014, breath: 0.10, phraseLen: [3, 5] },
+  "杜鵑":   { fMin: 1100, fMax: 1750, style: "cuckoo",  drive: 1.05,jitter: 0.008, breath: 0.06, phraseLen: [2, 2] },
+  "雁鴨":   { fMin: 650,  fMax: 1250, style: "quack",   drive: 2.6, jitter: 0.040, breath: 0.28, phraseLen: [2, 5] },
+  "水鳥":   { fMin: 2200, fMax: 4100, style: "pipe",    drive: 1.4, jitter: 0.018, breath: 0.10, phraseLen: [2, 4] },
+  "雉雞":   { fMin: 800,  fMax: 1600, style: "crow",    drive: 2.4, jitter: 0.038, breath: 0.26, phraseLen: [2, 4] },
+  "夜鷹":   { fMin: 1900, fMax: 3100, style: "night",   drive: 1.6, jitter: 0.015, breath: 0.10, phraseLen: [1, 2] }
 };
 
 // 2026 臺灣鳥類名錄正表 完整 703 種 [中文名, 科名, 聲學模型, 狀態]
@@ -314,18 +314,20 @@ function getBirdParams(b) {
   const r1 = hashName(name, 1);
   const r2 = hashName(name, 2);
   const r3 = hashName(name, 3);
+  const r4 = hashName(name, 4);
+  const fCenter = base.fMin + (base.fMax - base.fMin) * (0.25 + r1 * 0.55);
   return {
     name, famZh, modelKey, status,
-    baseFreq: base.f1 * (0.85 + r1 * 0.30),
-    endFreq:  base.f2 * (0.85 + r2 * 0.30),
-    dur:      base.dur * (0.85 + r3 * 0.30),
-    contour:  base.contour,
-    harm:     base.harm,
-    amF:      base.amF * (0.8 + r2 * 0.4),
-    amD:      base.amD,
-    notes:    Math.max(1, Math.round(base.notes + (r3 - 0.5) * 2)),
-    gap:      base.gap * (0.85 + r1 * 0.3),
-    breath:   base.breath
+    fCenter,
+    span: 0.22 + r2 * 0.45,
+    speed: 0.78 + r3 * 0.48,
+    trillRate: 18 + r4 * 36,
+    style: base.style,
+    drive: base.drive * (0.85 + r2 * 0.3),
+    jitter: base.jitter,
+    breath: base.breath,
+    phraseLen: base.phraseLen,
+    seed: Math.floor(r1 * 10000)
   };
 }
 
@@ -430,48 +432,180 @@ function updateUI() {
   elIndexMode.textContent = `${currentIdx + 1}/${TW_BIRDS.length} ${mode.label} · ${b[1]}`;
   elVol.textContent = `音量 ${volume}%`;
   const dspLoad = isPaused ? 4 : Math.min(98, 12 + activeVoices * 11);
-  elDsp.textContent = `${activeVoices}/8 聲 DSP ${dspLoad}%`;
+  elDsp.textContent = `${activeVoices}/8 聲 DSP ${dspLoad}% · v3`;
   elPaused.style.display = isPaused ? "block" : "none";
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
 }
 
-// 產生平滑自然的鳴管音高曲線
-function buildPitchCurve(contour, fStart, fEnd, steps = 32) {
-  const curve = new Float32Array(steps);
-  for (let i = 0; i < steps; i++) {
-    const p = i / (steps - 1);
-    let f = fStart;
-    if (contour === "arch") {
-      // 畫眉類：先上揚再柔順滑落
-      const arch = Math.sin(p * Math.PI);
-      f = fStart + (fEnd - fStart) * arch;
-    } else if (contour === "chirp") {
-      // 鳴禽類：快速拋物線跳躍
-      f = fStart + (fEnd - fStart) * Math.pow(p, 0.55) + Math.sin(p * Math.PI * 3) * (fStart * 0.04);
-    } else if (contour === "glide") {
-      // 猛禽類：高空長嘯微幅滑降
-      f = fStart * (1 + 0.04 * Math.sin(p * Math.PI)) - (fStart - fEnd) * Math.pow(p, 1.4);
-    } else if (contour === "hoot") {
-      // 貓頭鷹：起音略低、中段飽滿、尾音微降
-      f = fStart * (0.94 + 0.08 * Math.sin(p * Math.PI * 0.8)) - (fStart - fEnd) * p;
-    } else if (contour === "coo") {
-      // 鴿鳩類：圓潤咕咕顫音
-      f = fStart + (fEnd - fStart) * p + Math.sin(p * Math.PI * 4) * 18;
-    } else if (contour === "wood") {
-      // 五色鳥/啄木鳥：木魚般共鳴，音高極快微降
-      f = fStart * (1.06 - 0.08 * Math.pow(p, 0.4));
-    } else if (contour === "up") {
-      // 水鳥/夜鷹：清脆上揚
-      f = fStart + (fEnd - fStart) * Math.pow(p, 0.7);
-    } else if (contour === "rasp") {
-      // 鴉科/雉雞：略帶粗啞下滑
-      f = fStart + (fEnd - fStart) * Math.pow(p, 1.2) + Math.sin(p * Math.PI * 6) * 25;
+// v3 逐取樣點雙鳴管物理合成器 (直接運算波形寫入 AudioBuffer，徹底擺脫一般電子振盪器感)
+function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift) {
+  const sr = ctx.sampleRate;
+  const len = Math.max(256, Math.floor(sr * dur));
+  const buf = ctx.createBuffer(1, len, sr);
+  const out = buf.getChannelData(0);
+
+  let phase1 = 0; // 左鳴管相位
+  let phase2 = 0; // 右鳴管相位
+  let walk = 0;   // 氣流隨機游走 (有機音高微抖動)
+  let lpNoise = 0;
+  let bp1 = 0, bp2 = 0; // 簡單二階共振濾波狀態
+
+  const f0 = fBase * pitchShift;
+  const span = bird.span;
+  const drive = bird.drive;
+  const trill = bird.trillRate * (0.85 + Math.random() * 0.3);
+  const detuneRatio = (bird.style === "caw" || bird.style === "quack" || bird.style === "crow")
+    ? (1.03 + Math.random() * 0.05) // 雙鳴管非和諧失諧 -> 產生真實沙啞/粗啞感
+    : (1.002 + Math.random() * 0.006); // 微幅失諧 -> 產生自然厚度
+
+  // 預先決定這顆音節的目標滑音方向
+  const upDir = (sylType === "up" || sylType === "chirp") ? 1 : -1;
+
+  for (let i = 0; i < len; i++) {
+    const p = i / len; // 0.0 -> 1.0
+
+    // 1. 計算自然包絡線 (氣壓上升 -> 穩定發聲 -> 氣息收尾)
+    let env = 1.0;
+    if (bird.style === "wood") {
+      // 五色鳥/啄木鳥：瞬間木魚敲擊共鳴
+      env = Math.pow(p / 0.08, 0.7);
+      if (p > 0.08) env = Math.exp(-(p - 0.08) * 6.5);
     } else {
-      f = fStart + (fEnd - fStart) * p;
+      const atk = Math.min(0.18, 0.015 / dur);
+      const rel = Math.min(0.30, 0.035 / dur);
+      if (p < atk) env = Math.sin((p / atk) * Math.PI * 0.5);
+      else if (p > 1 - rel) env = Math.sin(((1 - p) / rel) * Math.PI * 0.5);
     }
-    curve[i] = Math.max(80, f);
+
+    // 2. 氣流微亂流 (讓音高與音量像活體一樣呼吸抖動)
+    walk = walk * 0.985 + (Math.random() * 2 - 1) * bird.jitter;
+    const microJitter = 1 + walk;
+
+    // 3. 依音節類型計算當下瞬時頻率
+    let f = f0;
+    if (sylType === "arch") {
+      f = f0 * (0.82 + span * Math.sin(p * Math.PI));
+    } else if (sylType === "up") {
+      f = f0 * (0.78 + span * Math.pow(p, 0.65));
+    } else if (sylType === "down") {
+      f = f0 * (1.15 - span * 0.85 * Math.pow(p, 0.75));
+    } else if (sylType === "trill") {
+      const vib = Math.sin(2 * Math.PI * trill * (i / sr));
+      f = f0 * (0.95 + 0.12 * Math.sin(p * Math.PI) + 0.14 * vib);
+      env *= (0.72 + 0.28 * vib); // 顫音同步帶動氣流強弱
+    } else if (sylType === "caw") {
+      // 鴉科/雁鴨/雉雞：下墜弧線 + 快速喉部震動
+      const rasp = Math.sin(2 * Math.PI * (42 + p * 18) * (i / sr));
+      f = f0 * (1.12 - 0.35 * Math.pow(p, 1.3)) * (1 + 0.08 * rasp);
+      env *= (0.65 + 0.35 * rasp);
+    } else if (sylType === "hoot") {
+      f = f0 * (0.94 + 0.09 * Math.sin(p * Math.PI * 0.85) - 0.10 * p);
+    } else if (sylType === "coo") {
+      const gargle = Math.sin(2 * Math.PI * 24 * (i / sr));
+      f = f0 * (0.96 + 0.08 * Math.sin(p * Math.PI) + 0.03 * gargle);
+      env *= (0.78 + 0.22 * gargle);
+    } else if (sylType === "scream") {
+      f = f0 * (1.06 + 0.05 * Math.sin(p * Math.PI) - 0.36 * Math.pow(p, 1.5));
+    } else if (sylType === "wood") {
+      f = f0 * (1.10 - 0.12 * Math.pow(p, 0.35));
+    } else {
+      f = f0 * (0.9 + upDir * span * 0.4 * p);
+    }
+
+    f = Math.max(90, Math.min(sr * 0.42, f * microJitter));
+
+    // 4. 雙鳴管非線性耦合振盪 (Left + Right Syrinx Labia)
+    phase1 += (2 * Math.PI * f) / sr;
+    phase2 += (2 * Math.PI * f * detuneRatio) / sr;
+
+    // 互相微調相位 (模擬氣管壓力耦合)
+    const s1 = Math.sin(phase1 + 0.25 * Math.sin(phase2));
+    const s2 = Math.sin(phase2 + 0.18 * s1);
+    let raw = s1 * 0.68 + s2 * 0.32;
+
+    // 非對稱軟削波 (模擬鳴膜閉合碰撞產生的真實偶次與奇次泛音)
+    raw = Math.tanh(drive * (raw + 0.12 * raw * raw));
+
+    // 5. 疊加氣流摩擦聲 (過濾後的粉紅雜訊)
+    const white = Math.random() * 2 - 1;
+    lpNoise = lpNoise * 0.82 + white * 0.18;
+    const breathSig = lpNoise * bird.breath * (0.5 + 0.5 * env);
+
+    // 6. 簡易鳥喙共鳴低通濾波 (隨頻率動態打開，消除刺耳數位高頻)
+    const cutoff = Math.min(0.65, (f * 2.4) / sr);
+    bp1 += cutoff * ((raw + breathSig) - bp1);
+    bp2 += cutoff * (bp1 - bp2);
+
+    out[i] = bp2 * env * 0.48;
   }
-  return curve;
+  return buf;
+}
+
+// 依鳥類風格生成「多段式自然樂句」
+function generatePhrasePlan(bird) {
+  const [minN, maxN] = bird.phraseLen;
+  const count = minN + Math.floor(Math.random() * (maxN - minN + 1));
+  const plan = [];
+
+  for (let i = 0; i < count; i++) {
+    let type = "arch";
+    let dur = 0.14 / bird.speed;
+    let gap = 0.08 / bird.speed;
+    let pShift = 0.92 + Math.random() * 0.16;
+
+    if (bird.style === "melodic") {
+      // 畫眉類：起音滑音 -> 轉折 -> 顫音 -> 收尾
+      const pool = ["up", "arch", "trill", "down"];
+      type = (i === 0) ? "up" : (i === count - 1 ? "down" : pool[Math.floor(Math.random() * pool.length)]);
+      dur = (type === "trill" ? 0.24 : 0.15) / bird.speed;
+      gap = (0.05 + Math.random() * 0.09) / bird.speed;
+    } else if (bird.style === "warble") {
+      // 小型鳴禽：清脆急促、高低跳躍
+      type = (i % 3 === 1) ? "trill" : (Math.random() > 0.5 ? "up" : "down");
+      dur = (0.065 + Math.random() * 0.06) / bird.speed;
+      gap = (0.03 + Math.random() * 0.05) / bird.speed;
+      pShift = 0.85 + Math.random() * 0.30;
+    } else if (bird.style === "caw" || bird.style === "quack" || bird.style === "crow") {
+      type = "caw";
+      dur = (0.18 + Math.random() * 0.14) / bird.speed;
+      gap = (0.10 + Math.random() * 0.12) / bird.speed;
+    } else if (bird.style === "hoot") {
+      type = "hoot";
+      dur = (i === 0 ? 0.32 : 0.45) / bird.speed;
+      gap = (0.28 + Math.random() * 0.15);
+      pShift = (i === 0) ? 1.04 : 0.95;
+    } else if (bird.style === "coo") {
+      type = "coo";
+      dur = (i === 1 ? 0.34 : 0.18) / bird.speed;
+      gap = 0.12;
+      pShift = (i === 1) ? 1.06 : 0.96;
+    } else if (bird.style === "cuckoo") {
+      type = "hoot";
+      dur = 0.22;
+      gap = 0.18;
+      pShift = (i === 0) ? 1.18 : 0.94; // 經典「布-穀」三度音差
+    } else if (bird.style === "scream") {
+      type = "scream";
+      dur = 0.55 + Math.random() * 0.25;
+      gap = 0.35;
+    } else if (bird.style === "wood") {
+      type = "wood";
+      dur = 0.075;
+      gap = 0.11 + Math.random() * 0.03;
+      pShift = 0.98 + Math.random() * 0.04;
+    } else if (bird.style === "pipe") {
+      type = (Math.random() > 0.4) ? "up" : "arch";
+      dur = 0.13 / bird.speed;
+      gap = 0.09 / bird.speed;
+    } else if (bird.style === "night") {
+      type = "up";
+      dur = 0.07;
+      gap = 0.45;
+    }
+
+    plan.push({ type, dur, gap, pShift });
+  }
+  return plan;
 }
 
 function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
@@ -481,15 +615,13 @@ function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
   activeVoices++;
   updateUI();
 
-  // 模擬距離感：遠處的鳥聲音較小、殘響較多
-  const dist = 0.55 + Math.random() * 0.45;
-  const pitchJitter = 0.96 + Math.random() * 0.08;
-
+  // 模擬樹林遠近距離感
+  const dist = 0.45 + Math.random() * 0.55;
   const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
   const voiceDry = audioCtx.createGain();
   const voiceWet = audioCtx.createGain();
   voiceDry.gain.value = dist;
-  voiceWet.gain.value = 0.35 + (1 - dist) * 0.9;
+  voiceWet.gain.value = 0.35 + (1 - dist) * 0.95;
 
   if (panner) {
     panner.pan.value = panVal;
@@ -500,100 +632,23 @@ function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
   voiceWet.connect(convolver);
   const dest = panner || voiceDry;
 
+  const plan = generatePhrasePlan(bird);
   let t = now;
-  const noteCount = bird.contour === "cuckoo" ? 2 : Math.max(1, bird.notes + Math.floor(Math.random() * 2 - 0.5));
+  const basePitch = bird.fCenter * (0.95 + Math.random() * 0.10);
 
-  for (let i = 0; i < noteCount; i++) {
-    // 杜鵑兩聲「布-穀」音高差三度；其他鳥類每音節自然變化
-    const noteScale = (bird.contour === "cuckoo")
-      ? (i === 0 ? 1.18 : 0.95)
-      : (0.93 + Math.random() * 0.14);
-
-    const dur = Math.max(0.04, bird.dur * (0.88 + Math.random() * 0.24));
-    const fStart = bird.baseFreq * pitchJitter * noteScale;
-    const fEnd = bird.endFreq * pitchJitter * noteScale;
-    const curve = buildPitchCurve(bird.contour, fStart, fEnd);
-
-    // 1. 主鳴管 (純淨正弦波，避免鋸齒波的塑膠電子感)
-    const osc1 = audioCtx.createOscillator();
-    osc1.type = "sine";
-    osc1.frequency.setValueCurveAtTime(curve, t, dur);
-
-    // 2. 第二泛音 (溫潤亮度)
-    const osc2 = audioCtx.createOscillator();
-    osc2.type = "sine";
-    const curve2 = curve.map(v => v * 2);
-    osc2.frequency.setValueCurveAtTime(curve2, t, dur);
-    const harmGain = audioCtx.createGain();
-    harmGain.gain.value = bird.harm;
-
-    // 3. 鳴管共振濾波器 (模擬鳥類氣管與喙部共鳴)
-    const formant = audioCtx.createBiquadFilter();
-    formant.type = "lowpass";
-    formant.frequency.value = Math.min(8000, Math.max(fStart, fEnd) * 2.2);
-    formant.Q.value = 1.2;
-
-    // 4. 柔和包絡線 (圓滑起音與自然衰減，消除卡嗒電子音)
-    const env = audioCtx.createGain();
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(0.26, t + Math.max(0.012, dur * 0.18));
-    env.gain.setValueAtTime(0.24, t + dur * 0.55);
-    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-    // 5. AM 振幅調變 (模擬雙鳴管自然顫音與粗啞聲)
-    let amOsc = null;
-    if (bird.amF > 0 && bird.amD > 0) {
-      const amGain = audioCtx.createGain();
-      amGain.gain.value = 1 - bird.amD * 0.5;
-      amOsc = audioCtx.createOscillator();
-      amOsc.type = "sine";
-      amOsc.frequency.setValueAtTime(bird.amF * (0.9 + Math.random() * 0.2), t);
-      const amDepth = audioCtx.createGain();
-      amDepth.gain.value = bird.amD * 0.5;
-      amOsc.connect(amDepth);
-      amDepth.connect(amGain.gain);
-
-      osc1.connect(formant);
-      osc2.connect(harmGain);
-      harmGain.connect(formant);
-      formant.connect(amGain);
-      amGain.connect(env);
-      amOsc.start(t);
-      amOsc.stop(t + dur + 0.03);
-    } else {
-      osc1.connect(formant);
-      osc2.connect(harmGain);
-      harmGain.connect(formant);
-      formant.connect(env);
-    }
-
-    env.connect(dest);
-    osc1.start(t); osc2.start(t);
-    osc1.stop(t + dur + 0.03); osc2.stop(t + dur + 0.03);
-
-    // 6. 氣息聲 (粉紅噪音經窄頻濾波，增加真實空氣感)
-    if (bird.breath > 0.02 && noiseBuffer) {
-      const nSrc = audioCtx.createBufferSource();
-      nSrc.buffer = noiseBuffer;
-      const nFilter = audioCtx.createBiquadFilter();
-      nFilter.type = "bandpass";
-      nFilter.frequency.value = (fStart + fEnd) * 0.55;
-      nFilter.Q.value = 2.8;
-      const nEnv = audioCtx.createGain();
-      nEnv.gain.setValueAtTime(0.0001, t);
-      nEnv.gain.exponentialRampToValueAtTime(bird.breath * 0.22, t + dur * 0.2);
-      nEnv.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      nSrc.connect(nFilter); nFilter.connect(nEnv); nEnv.connect(dest);
-      nSrc.start(t, Math.random() * 0.8, dur + 0.03);
-    }
-
-    t += dur + bird.gap * (0.8 + Math.random() * 0.45);
+  for (const note of plan) {
+    const buf = renderSyllableBuffer(audioCtx, bird, note.type, note.dur, basePitch, note.pShift);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(dest);
+    src.start(t);
+    t += note.dur + note.gap;
   }
 
   setTimeout(() => {
     activeVoices = Math.max(0, activeVoices - 1);
     updateUI();
-  }, Math.max(150, (t - audioCtx.currentTime) * 1000 + 200));
+  }, Math.max(200, (t - audioCtx.currentTime) * 1000 + 250));
 }
 
 function scheduleNextBurst() {
