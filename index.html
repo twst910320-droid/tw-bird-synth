@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>臺灣鳥類合成器 DSP (2026完整名錄)</title>
+<meta name="apple-mobile-web-app-title" content="鳥叫合成器">
+<meta name="theme-color" content="#05070a">
+<link rel="manifest" href="manifest.json">
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    background: #111;
+    color: #eee;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .device {
+    width: min(94vw, 390px);
+    aspect-ratio: 1 / 1.08;
+    background: #f2f2f2;
+    border-radius: 32px;
+    padding: 16px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.8);
+    display: flex;
+  }
+  .screen {
+    flex: 1;
+    background: #05070a;
+    border-radius: 20px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.9);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid #222a33;
+    padding-bottom: 8px;
+    z-index: 2;
+  }
+  .title-box { cursor: pointer; max-width: 68%; }
+  .bird-name {
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #1e293b;
+    color: #38bdf8;
+    font-weight: 500;
+  }
+  .tag.endemic { background: #14532d; color: #4ade80; }
+  .tag.subendemic { background: #164e63; color: #22d3ee; }
+  .sub-info {
+    font-size: 11px;
+    color: #8b9bb4;
+    margin-top: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .right-info { text-align: right; }
+  .vol-text {
+    font-size: 13px;
+    color: #c8d6e5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .viz-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .tap-hint {
+    position: absolute;
+    font-size: 12px;
+    color: #4ade80;
+    background: rgba(0,0,0,0.75);
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid #22c55e;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    text-align: center;
+  }
+  .paused-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #f87171;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    background: rgba(0,0,0,0.85);
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid #f87171;
+    display: none;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    z-index: 2;
+  }
+  .btn {
+    background: #141920;
+    border: 1px solid #2a3441;
+    border-radius: 10px;
+    padding: 10px 4px;
+    text-align: center;
+    color: #e2e8f0;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .btn:active, .btn.pressing {
+    background: #232d3b;
+    border-color: #4ade80;
+    transform: scale(0.96);
+  }
+  .btn-main { font-size: 13px; font-weight: 600; }
+  .btn-sub { font-size: 10px; color: #64748b; margin-top: 3px; }
+
+  /* 搜尋視窗 */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 7, 10, 0.97);
+    z-index: 10;
+    display: none;
+    flex-direction: column;
+    padding: 12px;
+  }
+  .modal.open { display: flex; }
+  .modal-top { display: flex; gap: 6px; margin-bottom: 8px; }
+  .search-input {
+    flex: 1;
+    background: #141920;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #fff;
+    padding: 8px 10px;
+    font-size: 14px;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .close-btn {
+    background: #1e293b;
+    border: none;
+    color: #e2e8f0;
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .filter-bar {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+  }
+  .chip {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    background: #1e293b;
+    color: #cbd5e1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip.active { background: #15803d; color: #fff; }
+  .bird-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .bird-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: #0f172a;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .bird-item.active { border: 1px solid #4ade80; background: #142820; }
+  .bird-item span.fam { font-size: 11px; color: #94a3b8; }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="screen">
+    <div class="header">
+      <div class="title-box" id="openSearch">
+        <div class="bird-name">
+          <span id="birdName">載入中</span>
+          <span class="tag" id="birdTag"></span>
+        </div>
+        <div class="sub-info" id="indexMode">1/703 合唱 4</div>
+      </div>
+      <div class="right-info">
+        <div class="vol-text" id="volDisplay">音量 60%</div>
+        <div class="sub-info" id="dspDisplay">0/8 聲 DSP 12%</div>
+      </div>
+    </div>
+
+    <div class="viz-container" id="vizBox">
+      <canvas id="vizCanvas"></canvas>
+      <div class="tap-hint" id="startHint">點擊螢幕啟動<br>點左上角鳥名可搜尋 703 種</div>
+      <div class="paused-badge" id="pausedBadge">已暫停</div>
+    </div>
+
+    <div class="controls">
+      <div class="btn" id="btnPrev">
+        <div class="btn-main">&lt; 上一隻</div>
+        <div class="btn-sub">長按減音</div>
+      </div>
+      <div class="btn" id="btnMode">
+        <div class="btn-main">模式</div>
+        <div class="btn-sub">長按暫停</div>
+      </div>
+      <div class="btn" id="btnNext">
+        <div class="btn-main">下一隻 &gt;</div>
+        <div class="btn-sub">長按增音</div>
+      </div>
+    </div>
+
+    <!-- 搜尋與篩選視窗 -->
+    <div class="modal" id="searchModal">
+      <div class="modal-top">
+        <input type="text" class="search-input" id="searchInput" placeholder="搜尋鳥名、科名 (如: 藍鵲、鷹科)...">
+        <button class="close-btn" id="closeSearch">關閉</button>
+      </div>
+      <div class="filter-bar" id="filterBar">
+        <div class="chip active" data-f="">全部 (703)</div>
+        <div class="chip" data-f="特有種">特有種</div>
+        <div class="chip" data-f="特有亞種">特有亞種</div>
+        <div class="chip" data-f="留鳥">留鳥</div>
+        <div class="chip" data-f="猛禽">猛禽</div>
+        <div class="chip" data-f="貓頭鷹">貓頭鷹</div>
+        <div class="chip" data-f="畫眉">畫眉</div>
+      </div>
+      <div class="bird-list" id="birdList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 12 大聲學物理模型
+const FAMILY_MODELS = {
+  "鴉科":   { f1: 1800, f2: 1150, dur: 0.30, fmF: 52, fmD: 380, notes: 2, gap: 0.14, wave: "sawtooth", noise: 0.22 },
+  "畫眉":   { f1: 2500, f2: 3800, dur: 0.17, fmF: 26, fmD: 420, notes: 4, gap: 0.08, wave: "sine",     noise: 0.02 },
+  "鳴禽":   { f1: 3600, f2: 4600, dur: 0.11, fmF: 30, fmD: 240, notes: 5, gap: 0.06, wave: "sine",     noise: 0.02 },
+  "敲擊":   { f1: 950,  f2: 920,  dur: 0.10, fmF: 6,  fmD: 18,  notes: 6, gap: 0.12, wave: "triangle", noise: 0.05 },
+  "猛禽":   { f1: 3100, f2: 2100, dur: 0.65, fmF: 12, fmD: 90,  notes: 1, gap: 0.35, wave: "sawtooth", noise: 0.08 },
+  "貓頭鷹": { f1: 580,  f2: 520,  dur: 0.42, fmF: 5,  fmD: 15,  notes: 2, gap: 0.35, wave: "sine",     noise: 0.03 },
+  "鴿鳩":   { f1: 680,  f2: 610,  dur: 0.22, fmF: 18, fmD: 35,  notes: 3, gap: 0.15, wave: "sine",     noise: 0.02 },
+  "杜鵑":   { f1: 1550, f2: 1180, dur: 0.26, fmF: 4,  fmD: 15,  notes: 2, gap: 0.22, wave: "sine",     noise: 0.01 },
+  "雁鴨":   { f1: 1050, f2: 820,  dur: 0.22, fmF: 42, fmD: 220, notes: 3, gap: 0.12, wave: "sawtooth", noise: 0.16 },
+  "水鳥":   { f1: 2900, f2: 3400, dur: 0.14, fmF: 15, fmD: 120, notes: 3, gap: 0.10, wave: "triangle", noise: 0.06 },
+  "雉雞":   { f1: 1250, f2: 900,  dur: 0.24, fmF: 38, fmD: 260, notes: 3, gap: 0.11, wave: "sawtooth", noise: 0.18 },
+  "夜鷹":   { f1: 2200, f2: 2600, dur: 0.08, fmF: 10, fmD: 40,  notes: 1, gap: 0.40, wave: "triangle", noise: 0.04 }
+};
+
+// 2026 臺灣鳥類名錄正表 完整 703 種 [中文名, 科名, 聲學模型, 狀態]
+const TW_BIRDS = [["樹鴨","雁鴨科","雁鴨","迷鳥"],["斑頭雁","雁鴨科","雁鴨","迷鳥"],["灰雁","雁鴨科","雁鴨","迷鳥"],["鴻雁","雁鴨科","雁鴨","冬候鳥"],["白額雁","雁鴨科","雁鴨","冬候鳥"],["小白額雁","雁鴨科","雁鴨","過境鳥"],["寒林豆雁","雁鴨科","雁鴨","冬候鳥"],["凍原豆雁","雁鴨科","雁鴨","冬候鳥"],["黑雁","雁鴨科","雁鴨","迷鳥"],["疣鼻天鵝","雁鴨科","雁鴨","迷鳥"],["小天鵝","雁鴨科","雁鴨","冬候鳥"],["黃嘴天鵝","雁鴨科","雁鴨","迷鳥"],["瀆鳧","雁鴨科","雁鴨","冬候鳥"],["花鳧","雁鴨科","雁鴨","冬候鳥"],["棉鴨","雁鴨科","雁鴨","冬候鳥"],["鴛鴦","雁鴨科","雁鴨","留鳥"],["巴鴨","雁鴨科","雁鴨","冬候鳥"],["白眉鴨","雁鴨科","雁鴨","冬候鳥"],["琵嘴鴨","雁鴨科","雁鴨","冬候鳥"],["赤膀鴨","雁鴨科","雁鴨","冬候鳥"],["羅文鴨","雁鴨科","雁鴨","冬候鳥"],["赤頸鴨","雁鴨科","雁鴨","冬候鳥"],["葡萄胸鴨","雁鴨科","雁鴨","迷鳥"],["呂宋鴨","雁鴨科","雁鴨","迷鳥"],["花嘴鴨","雁鴨科","雁鴨","留鳥"],["綠頭鴨","雁鴨科","雁鴨","冬候鳥"],["尖尾鴨","雁鴨科","雁鴨","冬候鳥"],["小水鴨","雁鴨科","雁鴨","冬候鳥"],["赤嘴潛鴨","雁鴨科","雁鴨","迷鳥"],["帆背潛鴨","雁鴨科","雁鴨","迷鳥"],["紅頭潛鴨","雁鴨科","雁鴨","冬候鳥"],["環頸潛鴨","雁鴨科","雁鴨","迷鳥"],["白眼潛鴨","雁鴨科","雁鴨","冬候鳥"],["青頭潛鴨","雁鴨科","雁鴨","冬候鳥"],["鳳頭潛鴨","雁鴨科","雁鴨","冬候鳥"],["斑背潛鴨","雁鴨科","雁鴨","冬候鳥"],["小斑背潛鴨","雁鴨科","雁鴨","迷鳥"],["斑臉海番鴨","雁鴨科","雁鴨","迷鳥"],["長尾鴨","雁鴨科","雁鴨","迷鳥"],["鵲鴨","雁鴨科","雁鴨","迷鳥"],["白秋沙","雁鴨科","雁鴨","冬候鳥"],["川秋沙","雁鴨科","雁鴨","迷鳥"],["紅胸秋沙","雁鴨科","雁鴨","冬候鳥"],["唐秋沙","雁鴨科","雁鴨","冬候鳥"],["臺灣山鷓鴣","雉科","雉雞","特有種"],["黑長尾雉","雉科","雉雞","特有種"],["環頸雉","雉科","雉雞","特有亞種"],["藍腹鷴","雉科","雉雞","特有種"],["藍孔雀","雉科","雉雞","外島紀錄"],["臺灣竹雞","雉科","雉雞","特有種"],["小鵪鶉","雉科","雉雞","留鳥"],["鵪鶉","雉科","雉雞","過境鳥"],["野鴿","鳩鴿科","鴿鳩","引進種"],["灰林鴿","鳩鴿科","鴿鳩","留鳥"],["黑林鴿","鳩鴿科","鴿鳩","迷鳥"],["白喉林鴿","鳩鴿科","鴿鳩","迷鳥"],["金背鳩","鳩鴿科","鴿鳩","特有亞種"],["灰斑鳩","鳩鴿科","鴿鳩","引進種"],["紅鳩","鳩鴿科","鴿鳩","留鳥"],["珠頸斑鳩","鳩鴿科","鴿鳩","留鳥"],["斑尾鵑鳩","鳩鴿科","鴿鳩","迷鳥"],["長尾鳩","鳩鴿科","鴿鳩","留鳥"],["翠翼鳩","鳩鴿科","鴿鳩","留鳥"],["斑馬鳩","鳩鴿科","鴿鳩","引進種"],["橙胸綠鳩","鳩鴿科","鴿鳩","外島紀錄"],["厚嘴綠鳩","鳩鴿科","鴿鳩","外島紀錄"],["綠鳩","鳩鴿科","鴿鳩","留鳥"],["紅頭綠鳩","鳩鴿科","鴿鳩","特有亞種"],["小綠鳩","鳩鴿科","鴿鳩","冬候鳥"],["褐翅鴉鵑","杜鵑科","杜鵑","外島紀錄"],["番鵑","杜鵑科","杜鵑","留鳥"],["冠郭公","杜鵑科","杜鵑","過境鳥"],["斑翅鳳頭鵑","杜鵑科","杜鵑","迷鳥"],["噪鵑","杜鵑科","杜鵑","夏候鳥"],["八聲杜鵑","杜鵑科","杜鵑","過境鳥"],["方尾烏鵑","杜鵑科","杜鵑","迷鳥"],["鷹鵑","杜鵑科","杜鵑","夏候鳥"],["北方鷹鵑","杜鵑科","杜鵑","迷鳥"],["棕腹鷹鵑","杜鵑科","杜鵑","迷鳥"],["小杜鵑","杜鵑科","杜鵑","過境鳥"],["四聲杜鵑","杜鵑科","杜鵑","過境鳥"],["大杜鵑","杜鵑科","杜鵑","過境鳥"],["北方中杜鵑","杜鵑科","杜鵑","夏候鳥"],["普通夜鷹","夜鷹科","夜鷹","過境鳥"],["南亞夜鷹","夜鷹科","夜鷹","特有亞種"],["白喉針尾雨燕","雨燕科","鳴禽","過境鳥"],["灰喉針尾雨燕","雨燕科","鳴禽","特有亞種"],["紫針尾雨燕","雨燕科","鳴禽","迷鳥"],["短嘴金絲燕","雨燕科","鳴禽","外島紀錄"],["叉尾雨燕","雨燕科","鳴禽","過境鳥"],["小雨燕","雨燕科","鳴禽","特有亞種"],["西方秧雞","秧雞科","水鳥","迷鳥"],["東亞秧雞","秧雞科","水鳥","冬候鳥"],["灰胸秧雞","秧雞科","水鳥","特有亞種"],["斑胸秧雞","秧雞科","水鳥","迷鳥"],["紅冠水雞","秧雞科","水鳥","留鳥"],["白冠雞","秧雞科","水鳥","冬候鳥"],["灰頭紫水雞","秧雞科","水鳥","外島紀錄"],["白眉秧雞","秧雞科","水鳥","迷鳥"],["董雞","秧雞科","水鳥","留鳥"],["菲律賓秧雞","秧雞科","水鳥","迷鳥"],["白腹秧雞","秧雞科","水鳥","留鳥"],["紅腳秧雞","秧雞科","水鳥","迷鳥"],["灰腳秧雞","秧雞科","水鳥","特有亞種"],["緋秧雞","秧雞科","水鳥","留鳥"],["斑脇秧雞","秧雞科","水鳥","迷鳥"],["紅腳苦惡鳥","秧雞科","水鳥","外島紀錄"],["小秧雞","秧雞科","水鳥","冬候鳥"],["白鶴","鶴科","水鳥","迷鳥"],["沙丘鶴","鶴科","水鳥","迷鳥"],["白枕鶴","鶴科","水鳥","迷鳥"],["簑羽鶴","鶴科","水鳥","迷鳥"],["丹頂鶴","鶴科","水鳥","迷鳥"],["灰鶴","鶴科","水鳥","迷鳥"],["白頭鶴","鶴科","水鳥","迷鳥"],["高蹺鴴","長腳鷸科","水鳥","留鳥"],["黑領高蹺鴴","長腳鷸科","水鳥","迷鳥"],["反嘴鴴","長腳鷸科","水鳥","冬候鳥"],["蠣鴴","蠣鷸科","水鳥","迷鳥"],["灰斑鴴","鴴科","水鳥","冬候鳥"],["太平洋金斑鴴","鴴科","水鳥","冬候鳥"],["環頸鴴","鴴科","水鳥","冬候鳥"],["小環頸鴴","鴴科","水鳥","留鳥"],["劍鴴","鴴科","水鳥","冬候鳥"],["小辮鴴","鴴科","水鳥","冬候鳥"],["跳鴴","鴴科","水鳥","冬候鳥"],["東方紅胸鴴","鴴科","水鳥","過境鳥"],["蒙古鴴","鴴科","水鳥","冬候鳥"],["青藏鴴","鴴科","水鳥","過境鳥"],["鐵嘴鴴","鴴科","水鳥","冬候鳥"],["東方環頸鴴","鴴科","水鳥","留鳥"],["白臉鴴","鴴科","水鳥","外島紀錄"],["彩鷸","彩鷸科","水鳥","留鳥"],["水雉","水雉科","水鳥","留鳥"],["美洲中杓鷸","鷸科","水鳥","迷鳥"],["歐亞中杓鷸","鷸科","水鳥","冬候鳥"],["小杓鷸","鷸科","水鳥","過境鳥"],["黦鷸","鷸科","水鳥","冬候鳥"],["大杓鷸","鷸科","水鳥","冬候鳥"],["斑尾鷸","鷸科","水鳥","冬候鳥"],["黑尾鷸","鷸科","水鳥","冬候鳥"],["半蹼鷸","鷸科","水鳥","過境鳥"],["短嘴半蹼鷸","鷸科","水鳥","迷鳥"],["長嘴半蹼鷸","鷸科","水鳥","冬候鳥"],["小鷸","鷸科","水鳥","迷鳥"],["山鷸","鷸科","水鳥","冬候鳥"],["孤田鷸","鷸科","水鳥","迷鳥"],["中地鷸","鷸科","水鳥","冬候鳥"],["針尾鷸","鷸科","水鳥","冬候鳥"],["大地鷸","鷸科","水鳥","迷鳥"],["田鷸","鷸科","水鳥","冬候鳥"],["灰瓣足鷸","鷸科","水鳥","過境鳥"],["紅領瓣足鷸","鷸科","水鳥","過境鳥"],["反嘴鷸","鷸科","水鳥","過境鳥"],["磯鷸","鷸科","水鳥","冬候鳥"],["白腰草鷸","鷸科","水鳥","冬候鳥"],["黃足鷸","鷸科","水鳥","過境鳥"],["美洲黃足鷸","鷸科","水鳥","迷鳥"],["小青足鷸","鷸科","水鳥","冬候鳥"],["鷹斑鷸","鷸科","水鳥","冬候鳥"],["赤足鷸","鷸科","水鳥","冬候鳥"],["小黃腳鷸","鷸科","水鳥","迷鳥"],["諾氏鷸","鷸科","水鳥","冬候鳥"],["鶴鷸","鷸科","水鳥","冬候鳥"],["青足鷸","鷸科","水鳥","冬候鳥"],["翻石鷸","鷸科","水鳥","冬候鳥"],["大濱鷸","鷸科","水鳥","冬候鳥"],["紅腹濱鷸","鷸科","水鳥","冬候鳥"],["流蘇鷸","鷸科","水鳥","冬候鳥"],["寬嘴鷸","鷸科","水鳥","過境鳥"],["尖尾濱鷸","鷸科","水鳥","過境鳥"],["彎嘴濱鷸","鷸科","水鳥","冬候鳥"],["高蹺濱鷸","鷸科","水鳥","迷鳥"],["丹氏濱鷸","鷸科","水鳥","冬候鳥"],["長趾濱鷸","鷸科","水鳥","冬候鳥"],["紅胸濱鷸","鷸科","水鳥","冬候鳥"],["琵嘴鷸","鷸科","水鳥","過境鳥"],["黃胸鷸","鷸科","水鳥","迷鳥"],["三趾濱鷸","鷸科","水鳥","冬候鳥"],["黑腹濱鷸","鷸科","水鳥","冬候鳥"],["小濱鷸","鷸科","水鳥","冬候鳥"],["美洲尖尾濱鷸","鷸科","水鳥","過境鳥"],["西濱鷸","鷸科","水鳥","迷鳥"],["黃腳三趾鶉","三趾鶉科","雉雞","迷鳥"],["棕三趾鶉","三趾鶉科","雉雞","特有亞種"],["林三趾鶉","三趾鶉科","雉雞","外島紀錄"],["燕鴴","燕鴴科","水鳥","夏候鳥"],["長尾賊鷗","賊鷗科","水鳥","海鳥"],["短尾賊鷗","賊鷗科","水鳥","海鳥"],["中賊鷗","賊鷗科","水鳥","海鳥"],["灰賊鷗","賊鷗科","水鳥","迷鳥"],["崖海鴉","海雀科","水鳥","迷鳥"],["扁嘴海雀","海雀科","水鳥","海鳥"],["冠海雀","海雀科","水鳥","海鳥"],["小鷗","鷗科","水鳥","迷鳥"],["楔尾鷗","鷗科","水鳥","迷鳥"],["三趾鷗","鷗科","水鳥","冬候鳥"],["叉尾鷗","鷗科","水鳥","迷鳥"],["黑嘴鷗","鷗科","水鳥","冬候鳥"],["細嘴鷗","鷗科","水鳥","迷鳥"],["紅嘴鷗","鷗科","水鳥","冬候鳥"],["棕頭鷗","鷗科","水鳥","迷鳥"],["笑鷗","鷗科","水鳥","迷鳥"],["弗氏鷗","鷗科","水鳥","迷鳥"],["漁鷗","鷗科","水鳥","冬候鳥"],["遺鷗","鷗科","水鳥","外島紀錄"],["黑尾鷗","鷗科","水鳥","冬候鳥"],["歐亞海鷗","鷗科","水鳥","冬候鳥"],["西伯利亞銀鷗","鷗科","水鳥","冬候鳥"],["蒙古銀鷗","鷗科","水鳥","冬候鳥"],["北極鷗","鷗科","水鳥","迷鳥"],["小黑背鷗","鷗科","水鳥","冬候鳥"],["灰背鷗","鷗科","水鳥","冬候鳥"],["白燕鷗","鷗科","水鳥","迷鳥"],["玄燕鷗","鷗科","水鳥","夏候鳥"],["黑玄燕鷗","鷗科","水鳥","迷鳥"],["白腰燕鷗","鷗科","水鳥","過境鳥"],["烏領燕鷗","鷗科","水鳥","夏候鳥"],["白眉燕鷗","鷗科","水鳥","夏候鳥"],["小燕鷗","鷗科","水鳥","留鳥"],["鷗嘴燕鷗","鷗科","水鳥","冬候鳥"],["裏海燕鷗","鷗科","水鳥","冬候鳥"],["黑腹燕鷗","鷗科","水鳥","冬候鳥"],["黑浮鷗","鷗科","水鳥","迷鳥"],["白翅黑燕鷗","鷗科","水鳥","冬候鳥"],["燕鷗","鷗科","水鳥","過境鳥"],["蒼燕鷗","鷗科","水鳥","夏候鳥"],["紅燕鷗","鷗科","水鳥","夏候鳥"],["白嘴端燕鷗","鷗科","水鳥","迷鳥"],["小鳳頭燕鷗","鷗科","水鳥","迷鳥"],["鳳頭燕鷗","鷗科","水鳥","夏候鳥"],["黑嘴端鳳頭燕鷗","鷗科","水鳥","夏候鳥"],["小鸊鷉","鸊鷉科","雁鴨","留鳥"],["角鸊鷉","鸊鷉科","雁鴨","迷鳥"],["赤頸鸊鷉","鸊鷉科","雁鴨","外島紀錄"],["冠鸊鷉","鸊鷉科","雁鴨","冬候鳥"],["黑頸鸊鷉","鸊鷉科","雁鴨","冬候鳥"],["白尾熱帶鳥","熱帶鳥科","水鳥","迷鳥"],["紅嘴熱帶鳥","熱帶鳥科","水鳥","迷鳥"],["紅尾熱帶鳥","熱帶鳥科","水鳥","海鳥"],["紅喉潛鳥","潛鳥科","雁鴨","迷鳥"],["黑喉潛鳥","潛鳥科","雁鴨","迷鳥"],["太平洋潛鳥","潛鳥科","雁鴨","迷鳥"],["白嘴潛鳥","潛鳥科","雁鴨","外島紀錄"],["黑背信天翁","信天翁科","水鳥","海鳥"],["黑腳信天翁","信天翁科","水鳥","海鳥"],["短尾信天翁","信天翁科","水鳥","海鳥"],["黃蹼洋海燕","洋海燕科","水鳥","迷鳥"],["白腰叉尾海燕","海燕科","水鳥","迷鳥"],["黑叉尾海燕","海燕科","水鳥","海鳥"],["褐翅叉尾海燕","海燕科","水鳥","迷鳥"],["暴風鸌","鸌科","水鳥","迷鳥"],["克島圓尾鸌","鸌科","水鳥","迷鳥"],["索氏圓尾鸌","鸌科","水鳥","迷鳥"],["白腹穴鳥","鸌科","水鳥","海鳥"],["穴鳥","鸌科","水鳥","海鳥"],["黑背白腹穴鳥","鸌科","水鳥","迷鳥"],["大水薙鳥","鸌科","水鳥","海鳥"],["肉足水薙鳥","鸌科","水鳥","海鳥"],["長尾水薙鳥","鸌科","水鳥","海鳥"],["灰水薙鳥","鸌科","水鳥","海鳥"],["短尾水薙鳥","鸌科","水鳥","海鳥"],["黑細鸌","鸌科","水鳥","迷鳥"],["熱帶細鸌","鸌科","水鳥","迷鳥"],["黑鸛","鸛科","水鳥","冬候鳥"],["東方白鸛","鸛科","水鳥","冬候鳥"],["白斑軍艦鳥","軍艦鳥科","水鳥","海鳥"],["軍艦鳥","軍艦鳥科","水鳥","海鳥"],["聖誕島軍艦鳥","軍艦鳥科","水鳥","迷鳥"],["紅腳鰹鳥","鰹鳥科","水鳥","海鳥"],["白腹鰹鳥","鰹鳥科","水鳥","海鳥"],["藍臉鰹鳥","鰹鳥科","水鳥","海鳥"],["納茲卡鰹鳥","鰹鳥科","水鳥","迷鳥"],["海鸕鷀","鸕鷀科","水鳥","冬候鳥"],["鸕鷀","鸕鷀科","水鳥","留鳥"],["丹氏鸕鷀","鸕鷀科","水鳥","冬候鳥"],["彩䴉","䴉科","水鳥","迷鳥"],["埃及聖䴉","䴉科","水鳥","引進種"],["黑頭白䴉","䴉科","水鳥","冬候鳥"],["朱鷺","䴉科","水鳥","外島紀錄"],["白琵鷺","䴉科","水鳥","冬候鳥"],["黑面琵鷺","䴉科","水鳥","冬候鳥"],["大麻鷺","鷺科","水鳥","冬候鳥"],["黃頸黑鷺","鷺科","水鳥","冬候鳥"],["栗小鷺","鷺科","水鳥","留鳥"],["秋小鷺","鷺科","水鳥","過境鳥"],["黃小鷺","鷺科","水鳥","留鳥"],["夜鷺","鷺科","水鳥","留鳥"],["棕夜鷺","鷺科","水鳥","迷鳥"],["黑冠麻鷺","鷺科","水鳥","留鳥"],["麻鷺","鷺科","水鳥","過境鳥"],["岩鷺","鷺科","水鳥","留鳥"],["唐白鷺","鷺科","水鳥","冬候鳥"],["小白鷺","鷺科","水鳥","留鳥"],["白頸黑鷺","鷺科","水鳥","迷鳥"],["綠簑鷺","鷺科","水鳥","留鳥"],["印度池鷺","鷺科","水鳥","迷鳥"],["池鷺","鷺科","水鳥","冬候鳥"],["爪哇池鷺","鷺科","水鳥","迷鳥"],["黃頭鷺","鷺科","水鳥","留鳥"],["大白鷺","鷺科","水鳥","留鳥"],["中白鷺","鷺科","水鳥","冬候鳥"],["蒼鷺","鷺科","水鳥","冬候鳥"],["紫鷺","鷺科","水鳥","留鳥"],["卷羽鵜鶘","鵜鶘科","水鳥","迷鳥"],["魚鷹","鶚科","猛禽","冬候鳥"],["黑翅鳶","鷹科","猛禽","留鳥"],["黑冠鵑隼","鷹科","猛禽","過境鳥"],["東方蜂鷹","鷹科","猛禽","留鳥"],["禿鷲","鷹科","猛禽","迷鳥"],["大冠鷲","鷹科","猛禽","特有亞種"],["熊鷹","鷹科","猛禽","留鳥"],["林鵰","鷹科","猛禽","留鳥"],["花鵰","鷹科","猛禽","迷鳥"],["靴隼鵰","鷹科","猛禽","外島紀錄"],["白肩鵰","鷹科","猛禽","迷鳥"],["金鵰","鷹科","猛禽","外島紀錄"],["白腹鵰","鷹科","猛禽","外島紀錄"],["鳳頭蒼鷹","鷹科","猛禽","特有亞種"],["松雀鷹","鷹科","猛禽","特有亞種"],["日本松雀鷹","鷹科","猛禽","冬候鳥"],["褐耳鷹","鷹科","猛禽","迷鳥"],["赤腹鷹","鷹科","猛禽","過境鳥"],["北雀鷹","鷹科","猛禽","冬候鳥"],["蒼鷹","鷹科","猛禽","冬候鳥"],["西方澤鵟","鷹科","猛禽","迷鳥"],["東方澤鵟","鷹科","猛禽","冬候鳥"],["灰澤鵟","鷹科","猛禽","冬候鳥"],["花澤鵟","鷹科","猛禽","冬候鳥"],["黑鳶","鷹科","猛禽","留鳥"],["栗鳶","鷹科","猛禽","迷鳥"],["白尾海鵰","鷹科","猛禽","冬候鳥"],["白腹海鵰","鷹科","猛禽","迷鳥"],["灰面鵟鷹","鷹科","猛禽","冬候鳥"],["毛足鵟","鷹科","猛禽","迷鳥"],["歐亞鵟","鷹科","猛禽","外島紀錄"],["大鵟","鷹科","猛禽","冬候鳥"],["東方鵟","鷹科","猛禽","冬候鳥"],["草鴞","草鴞科","貓頭鷹","特有亞種"],["黃嘴角鴞","鴟鴞科","貓頭鷹","特有亞種"],["領角鴞","鴟鴞科","貓頭鷹","特有亞種"],["蘭嶼角鴞","鴟鴞科","貓頭鷹","特有亞種"],["東方角鴞","鴟鴞科","貓頭鷹","過境鳥"],["黃魚鴞","鴟鴞科","貓頭鷹","留鳥"],["鵂鶹","鴟鴞科","貓頭鷹","特有亞種"],["褐林鴞","鴟鴞科","貓頭鷹","留鳥"],["東方灰林鴞","鴟鴞科","貓頭鷹","特有亞種"],["長耳鴞","鴟鴞科","貓頭鷹","冬候鳥"],["短耳鴞","鴟鴞科","貓頭鷹","冬候鳥"],["褐鷹鴞","鴟鴞科","貓頭鷹","留鳥"],["戴勝","戴勝科","敲擊","冬候鳥"],["綠喉蜂虎","蜂虎科","鳴禽","外島紀錄"],["藍喉蜂虎","蜂虎科","鳴禽","外島紀錄"],["藍頰蜂虎","蜂虎科","鳴禽","外島紀錄"],["栗喉蜂虎","蜂虎科","鳴禽","迷鳥"],["彩虹蜂虎","蜂虎科","鳴禽","迷鳥"],["翠鳥","翠鳥科","水鳥","留鳥"],["黑背三趾翠鳥","翠鳥科","水鳥","迷鳥"],["赤翡翠","翠鳥科","水鳥","過境鳥"],["蒼翡翠","翠鳥科","水鳥","過境鳥"],["黑頭翡翠","翠鳥科","水鳥","冬候鳥"],["白領翡翠","翠鳥科","水鳥","迷鳥"],["斑翡翠","翠鳥科","水鳥","外島紀錄"],["佛法僧","佛法僧科","鴉科","過境鳥"],["五色鳥","鬚鴷科","敲擊","特有種"],["地啄木","啄木鳥科","敲擊","冬候鳥"],["小啄木","啄木鳥科","敲擊","留鳥"],["棕腹啄木","啄木鳥科","敲擊","迷鳥"],["大赤啄木","啄木鳥科","敲擊","特有亞種"],["綠啄木","啄木鳥科","敲擊","留鳥"],["紅隼","隼科","猛禽","冬候鳥"],["紅腳隼","隼科","猛禽","過境鳥"],["灰背隼","隼科","猛禽","冬候鳥"],["燕隼","隼科","猛禽","過境鳥"],["遊隼","隼科","猛禽","留鳥"],["藍翅八色鳥","八色鳥科","鳴禽","迷鳥"],["八色鳥","八色鳥科","鳴禽","夏候鳥"],["綠胸八色鳥","八色鳥科","鳴禽","迷鳥"],["灰喉山椒鳥","山椒鳥科","鳴禽","留鳥"],["長尾山椒鳥","山椒鳥科","鳴禽","迷鳥"],["赤紅山椒鳥","山椒鳥科","鳴禽","外島紀錄"],["琉球山椒鳥","山椒鳥科","鳴禽","迷鳥"],["灰山椒鳥","山椒鳥科","鳴禽","冬候鳥"],["小灰山椒鳥","山椒鳥科","鳴禽","迷鳥"],["粉紅山椒鳥","山椒鳥科","鳴禽","外島紀錄"],["花翅山椒鳥","山椒鳥科","鳴禽","留鳥"],["黑原鵑鵙","山椒鳥科","鳴禽","迷鳥"],["黑翅山椒鳥","山椒鳥科","鳴禽","冬候鳥"],["綠畫眉","綠鵙科","鳴禽","留鳥"],["黃鸝","黃鸝科","畫眉","留鳥"],["朱鸝","黃鸝科","畫眉","特有亞種"],["菲律賓扇尾鶲","扇尾鶲科","鳴禽","迷鳥"],["大卷尾","卷尾科","鴉科","特有亞種"],["灰卷尾","卷尾科","鴉科","冬候鳥"],["鴉嘴卷尾","卷尾科","鴉科","外島紀錄"],["小卷尾","卷尾科","鴉科","特有亞種"],["髮冠卷尾","卷尾科","鴉科","過境鳥"],["黑枕藍鶲","王鶲科","鳴禽","特有亞種"],["紫綬帶","王鶲科","鳴禽","留鳥"],["阿穆爾綬帶","王鶲科","鳴禽","過境鳥"],["虎紋伯勞","伯勞科","鴉科","迷鳥"],["紅頭伯勞","伯勞科","鴉科","冬候鳥"],["紅背伯勞","伯勞科","鴉科","迷鳥"],["荒漠伯勞","伯勞科","鴉科","迷鳥"],["紅尾伯勞","伯勞科","鴉科","冬候鳥"],["栗背伯勞","伯勞科","鴉科","迷鳥"],["棕背伯勞","伯勞科","鴉科","留鳥"],["灰背伯勞","伯勞科","鴉科","迷鳥"],["西方灰伯勞","伯勞科","鴉科","迷鳥"],["楔尾伯勞","伯勞科","鴉科","冬候鳥"],["松鴉","鴉科","鴉科","特有亞種"],["灰喜鵲","鴉科","鴉科","引進種"],["臺灣藍鵲","鴉科","鴉科","特有種"],["樹鵲","鴉科","鴉科","特有亞種"],["喜鵲","鴉科","鴉科","引進種"],["星鴉","鴉科","鴉科","特有亞種"],["東方寒鴉","鴉科","鴉科","迷鳥"],["禿鼻鴉","鴉科","鴉科","冬候鳥"],["小嘴烏鴉","鴉科","鴉科","冬候鳥"],["巨嘴鴉","鴉科","鴉科","留鳥"],["玉頸鴉","鴉科","鴉科","外島紀錄"],["方尾鶲","細嘴鶲科","鳴禽","迷鳥"],["煤山雀","山雀科","鳴禽","特有亞種"],["黃腹山雀","山雀科","鳴禽","迷鳥"],["赤腹山雀","山雀科","鳴禽","特有種"],["雜色山雀","山雀科","鳴禽","迷鳥"],["青背山雀","山雀科","鳴禽","特有亞種"],["白頰山雀","山雀科","鳴禽","迷鳥"],["黃山雀","山雀科","鳴禽","特有種"],["攀雀","攀雀科","鳴禽","迷鳥"],["歐亞雲雀","百靈科","鳴禽","冬候鳥"],["小雲雀","百靈科","鳴禽","留鳥"],["賽氏短趾百靈","百靈科","鳴禽","迷鳥"],["亞洲短趾百靈","百靈科","鳴禽","迷鳥"],["長尾縫葉鶯","扇尾鶯科","鳴禽","外島紀錄"],["斑紋鷦鶯","扇尾鶯科","鳴禽","特有亞種"],["灰頭鷦鶯","扇尾鶯科","鳴禽","留鳥"],["褐頭鷦鶯","扇尾鶯科","鳴禽","特有亞種"],["棕扇尾鶯","扇尾鶯科","鳴禽","留鳥"],["黃頭扇尾鶯","扇尾鶯科","鳴禽","特有亞種"],["厚嘴葦鶯","葦鶯科","鳴禽","迷鳥"],["靴籬鶯","葦鶯科","鳴禽","迷鳥"],["雙眉葦鶯","葦鶯科","鳴禽","冬候鳥"],["細紋葦鶯","葦鶯科","鳴禽","迷鳥"],["稻田葦鶯","葦鶯科","鳴禽","迷鳥"],["鈍翅葦鶯","葦鶯科","鳴禽","外島紀錄"],["遠東葦鶯","葦鶯科","鳴禽","迷鳥"],["布氏葦鶯","葦鶯科","鳴禽","迷鳥"],["東方大葦鶯","葦鶯科","鳴禽","冬候鳥"],["蒼眉蝗鶯","蝗鶯科","鳴禽","過境鳥"],["庫頁島蝗鶯","蝗鶯科","鳴禽","過境鳥"],["小蝗鶯","蝗鶯科","鳴禽","過境鳥"],["北蝗鶯","蝗鶯科","鳴禽","冬候鳥"],["史氏蝗鶯","蝗鶯科","鳴禽","過境鳥"],["矛斑蝗鶯","蝗鶯科","鳴禽","過境鳥"],["臺灣叢樹鶯","蝗鶯科","鳴禽","特有種"],["赤褐蝗鶯","蝗鶯科","鳴禽","外島紀錄"],["臺灣鷦眉","鷦眉科","畫眉","特有種"],["小鷦眉","鷦眉科","畫眉","外島紀錄"],["棕沙燕","燕科","鳴禽","留鳥"],["灰沙燕","燕科","鳴禽","過境鳥"],["岩燕","燕科","鳴禽","外島紀錄"],["洋燕","燕科","鳴禽","留鳥"],["家燕","燕科","鳴禽","冬候鳥"],["白腹毛腳燕","燕科","鳴禽","迷鳥"],["東方毛腳燕","燕科","鳴禽","留鳥"],["東方金腰燕","燕科","鳴禽","留鳥"],["栗背短腳鵯","鵯科","鳴禽","外島紀錄"],["棕耳鵯","鵯科","鳴禽","特有亞種"],["紅嘴黑鵯","鵯科","鳴禽","特有亞種"],["白環鸚嘴鵯","鵯科","鳴禽","特有亞種"],["白頭翁","鵯科","鳴禽","特有亞種"],["烏頭翁","鵯科","鳴禽","特有種"],["白喉紅臀鵯","鵯科","鳴禽","外島紀錄"],["林柳鶯","柳鶯科","鳴禽","迷鳥"],["黃眉柳鶯","柳鶯科","鳴禽","冬候鳥"],["淡眉柳鶯","柳鶯科","鳴禽","外島紀錄"],["雲南柳鶯","柳鶯科","鳴禽","外島紀錄"],["黃腰柳鶯","柳鶯科","鳴禽","冬候鳥"],["巨嘴柳鶯","柳鶯科","鳴禽","過境鳥"],["棕眉柳鶯","柳鶯科","鳴禽","迷鳥"],["黃腹柳鶯","柳鶯科","鳴禽","迷鳥"],["褐色柳鶯","柳鶯科","鳴禽","冬候鳥"],["棕腹柳鶯","柳鶯科","鳴禽","迷鳥"],["歐亞柳鶯","柳鶯科","鳴禽","迷鳥"],["嘰喳柳鶯","柳鶯科","鳴禽","迷鳥"],["冠羽柳鶯","柳鶯科","鳴禽","過境鳥"],["飯島柳鶯","柳鶯科","鳴禽","過境鳥"],["白眶鶲鶯","柳鶯科","鳴禽","外島紀錄"],["比氏鶲鶯","柳鶯科","鳴禽","迷鳥"],["峨眉鶲鶯","柳鶯科","鳴禽","外島紀錄"],["淡尾鶲鶯","柳鶯科","鳴禽","迷鳥"],["暗綠柳鶯","柳鶯科","鳴禽","迷鳥"],["雙斑綠柳鶯","柳鶯科","鳴禽","迷鳥"],["淡腳柳鶯","柳鶯科","鳴禽","過境鳥"],["庫頁島柳鶯","柳鶯科","鳴禽","過境鳥"],["日本柳鶯","柳鶯科","鳴禽","外島紀錄"],["極北柳鶯","柳鶯科","鳴禽","冬候鳥"],["勘察加柳鶯","柳鶯科","鳴禽","外島紀錄"],["栗頭鶲鶯","柳鶯科","鳴禽","迷鳥"],["黑眉柳鶯","柳鶯科","鳴禽","迷鳥"],["克氏冠紋柳鶯","柳鶯科","鳴禽","迷鳥"],["哈氏冠紋柳鶯","柳鶯科","鳴禽","迷鳥"],["短尾鶯","樹鶯科","鳴禽","冬候鳥"],["棕面鶯","樹鶯科","鳴禽","留鳥"],["日本樹鶯","樹鶯科","鳴禽","冬候鳥"],["遠東樹鶯","樹鶯科","鳴禽","冬候鳥"],["小鶯","樹鶯科","鳴禽","特有亞種"],["深山鶯","樹鶯科","鳴禽","特有亞種"],["紅頭山雀","長尾山雀科","鳴禽","留鳥"],["白喉林鶯","鶯科","鳴禽","迷鳥"],["漠地林鶯","鶯科","鳴禽","迷鳥"],["褐頭花翼","鸚嘴科","畫眉","特有種"],["黃羽鸚嘴","鸚嘴科","畫眉","特有亞種"],["粉紅鸚嘴","鸚嘴科","畫眉","特有亞種"],["栗耳鳳眉","繡眼科","鳴禽","外島紀錄"],["冠羽畫眉","繡眼科","鳴禽","特有種"],["紅脇繡眼","繡眼科","鳴禽","迷鳥"],["斯氏繡眼","繡眼科","鳴禽","留鳥"],["日菲繡眼","繡眼科","鳴禽","留鳥"],["低地繡眼","繡眼科","鳴禽","留鳥"],["山紅頭","畫眉科","畫眉","特有亞種"],["小彎嘴","畫眉科","畫眉","特有種"],["大彎嘴","畫眉科","畫眉","特有種"],["頭烏線","雀眉科","畫眉","特有亞種"],["繡眼畫眉","噪眉科","畫眉","特有種"],["臺灣噪眉","噪眉科","畫眉","特有種"],["白耳畫眉","噪眉科","畫眉","特有種"],["紋翼畫眉","噪眉科","畫眉","特有種"],["黃胸藪眉","噪眉科","畫眉","特有種"],["大陸畫眉","噪眉科","畫眉","引進種"],["臺灣畫眉","噪眉科","畫眉","特有種"],["黑喉噪眉","噪眉科","畫眉","引進種"],["白頰噪眉","噪眉科","畫眉","引進種"],["黑臉噪眉","噪眉科","畫眉","外島紀錄"],["臺灣白喉噪眉","噪眉科","畫眉","特有種"],["棕噪眉","噪眉科","畫眉","特有種"],["戴菊鳥","戴菊科","鳴禽","冬候鳥"],["火冠戴菊鳥","戴菊科","鳴禽","特有種"],["茶腹鳾","鳾科","鳴禽","特有亞種"],["鷦鷯","鷦鷯科","鳴禽","特有亞種"],["河烏","河烏科","水鳥","留鳥"],["亞洲輝椋鳥","八哥科","鴉科","引進種"],["歐洲椋鳥","八哥科","鴉科","冬候鳥"],["粉紅椋鳥","八哥科","鴉科","迷鳥"],["北椋鳥","八哥科","鴉科","過境鳥"],["小椋鳥","八哥科","鴉科","過境鳥"],["黑領椋鳥","八哥科","鴉科","引進種"],["灰背椋鳥","八哥科","鴉科","冬候鳥"],["灰頭椋鳥","八哥科","鴉科","引進種"],["絲光椋鳥","八哥科","鴉科","冬候鳥"],["灰椋鳥","八哥科","鴉科","冬候鳥"],["家八哥","八哥科","鴉科","引進種"],["白尾八哥","八哥科","鴉科","引進種"],["八哥","八哥科","鴉科","特有亞種"],["白氏地鶇","鶇科","畫眉","冬候鳥"],["虎斑地鶇","鶇科","畫眉","留鳥"],["白眉地鶇","鶇科","畫眉","過境鳥"],["橙頭地鶇","鶇科","畫眉","迷鳥"],["寶興歌鶇","鶇科","畫眉","迷鳥"],["槲鶇","鶇科","畫眉","迷鳥"],["中國黑鶇","鶇科","畫眉","留鳥"],["白頭鶇","鶇科","畫眉","特有種"],["灰背鶇","鶇科","畫眉","過境鳥"],["烏灰鶇","鶇科","畫眉","過境鳥"],["白腹鶇","鶇科","畫眉","冬候鳥"],["白眉鶇","鶇科","畫眉","冬候鳥"],["赤腹鶇","鶇科","畫眉","冬候鳥"],["黑頸鶇","鶇科","畫眉","迷鳥"],["赤頸鶇","鶇科","畫眉","冬候鳥"],["斑點鶇","鶇科","畫眉","冬候鳥"],["紅尾鶇","鶇科","畫眉","冬候鳥"],["灰斑鶲","鶲科","鳴禽","過境鳥"],["烏鶲","鶲科","鳴禽","過境鳥"],["紅尾鶲","鶲科","鳴禽","夏候鳥"],["寬嘴鶲","鶲科","鳴禽","冬候鳥"],["褐胸鶲","鶲科","鳴禽","迷鳥"],["斑鶲","鶲科","鳴禽","迷鳥"],["鵲鴝","鶲科","鳴禽","引進種"],["白腰鵲鴝","鶲科","鳴禽","引進種"],["棕腹大仙鶲","鶲科","鳴禽","迷鳥"],["棕腹仙鶲","鶲科","鳴禽","迷鳥"],["黃腹琉璃","鶲科","鳴禽","特有種"],["白腹琉璃","鶲科","鳴禽","過境鳥"],["琉璃藍鶲","鶲科","鳴禽","外島紀錄"],["銅藍鶲","鶲科","鳴禽","冬候鳥"],["海南藍仙鶲","鶲科","鳴禽","迷鳥"],["中華藍仙鶲","鶲科","鳴禽","迷鳥"],["山藍仙鶲","鶲科","鳴禽","外島紀錄"],["白喉林鶲","鶲科","鳴禽","迷鳥"],["白喉短翅鶇","鶲科","鳴禽","外島紀錄"],["小翼鶇","鶲科","鳴禽","特有種"],["紅尾歌鴝","鶲科","鳴禽","過境鳥"],["日本歌鴝","鶲科","鳴禽","冬候鳥"],["琉球歌鴝","鶲科","鳴禽","迷鳥"],["藍歌鴝","鶲科","鳴禽","過境鳥"],["藍喉鴝","鶲科","鳴禽","冬候鳥"],["臺灣紫嘯鶇","鶲科","鳴禽","特有種"],["白斑紫嘯鶇","鶲科","鳴禽","迷鳥"],["小剪尾","鶲科","鳴禽","特有亞種"],["野鴝","鶲科","鳴禽","冬候鳥"],["白尾鴝","鶲科","鳴禽","特有亞種"],["藍尾鴝","鶲科","鳴禽","冬候鳥"],["臺灣白眉林鴝","鶲科","鳴禽","特有種"],["栗背林鴝","鶲科","鳴禽","特有種"],["白眉鶲","鶲科","鳴禽","過境鳥"],["黃眉黃鶲","鶲科","鳴禽","過境鳥"],["琉球姬鶲","鶲科","鳴禽","過境鳥"],["白眉黃鶲","鶲科","鳴禽","冬候鳥"],["鏽胸藍姬鶲","鶲科","鳴禽","迷鳥"],["黃胸青鶲","鶲科","鳴禽","特有亞種"],["橙胸姬鶲","鶲科","鳴禽","迷鳥"],["紅喉鶲","鶲科","鳴禽","冬候鳥"],["紅胸鶲","鶲科","鳴禽","冬候鳥"],["藍額紅尾鴝","鶲科","鳴禽","迷鳥"],["鉛色水鶇","鶲科","鳴禽","特有亞種"],["白頂溪鴝","鶲科","鳴禽","外島紀錄"],["赭紅尾鴝","鶲科","鳴禽","迷鳥"],["黃尾鴝","鶲科","鳴禽","冬候鳥"],["白喉磯鶇","鶲科","鳴禽","迷鳥"],["藍磯鶇","鶲科","鳴禽","留鳥"],["黑喉鴝","鶲科","鳴禽","冬候鳥"],["白斑黑石䳭","鶲科","鳴禽","外島紀錄"],["灰叢鴝","鶲科","鳴禽","過境鳥"],["穗䳭","鶲科","鳴禽","迷鳥"],["沙䳭","鶲科","鳴禽","迷鳥"],["漠䳭","鶲科","鳴禽","迷鳥"],["白頂䳭","鶲科","鳴禽","外島紀錄"],["黃連雀","連雀科","鳴禽","迷鳥"],["朱連雀","連雀科","鳴禽","冬候鳥"],["綠啄花","啄花科","鳴禽","特有亞種"],["紅胸啄花","啄花科","鳴禽","特有亞種"],["黃腹花蜜鳥","吸蜜鳥科","鳴禽","迷鳥"],["藍喉太陽鳥","吸蜜鳥科","鳴禽","迷鳥"],["叉尾太陽鳥","吸蜜鳥科","鳴禽","迷鳥"],["白喉文鳥","梅花雀科","鳴禽","引進種"],["斑文鳥","梅花雀科","鳴禽","留鳥"],["白腰文鳥","梅花雀科","鳴禽","留鳥"],["黑頭文鳥","梅花雀科","鳴禽","留鳥"],["橙頰梅花雀","梅花雀科","鳴禽","引進種"],["岩鷚","岩鷚科","鳴禽","特有亞種"],["棕眉山岩鷚","岩鷚科","鳴禽","迷鳥"],["山麻雀","麻雀科","鳴禽","留鳥"],["麻雀","麻雀科","鳴禽","留鳥"],["山鶺鴒","鶺鴒科","鳴禽","冬候鳥"],["灰鶺鴒","鶺鴒科","鳴禽","冬候鳥"],["西方黃鶺鴒","鶺鴒科","鳴禽","迷鳥"],["東方黃鶺鴒","鶺鴒科","鳴禽","冬候鳥"],["黃頭鶺鴒","鶺鴒科","鳴禽","過境鳥"],["日本鶺鴒","鶺鴒科","鳴禽","迷鳥"],["白鶺鴒","鶺鴒科","鳴禽","留鳥"],["大花鷚","鶺鴒科","鳴禽","冬候鳥"],["稻田鷚","鶺鴒科","鳴禽","迷鳥"],["布萊氏鷚","鶺鴒科","鳴禽","迷鳥"],["草地鷚","鶺鴒科","鳴禽","迷鳥"],["粉紅胸鷚","鶺鴒科","鳴禽","迷鳥"],["林鷚","鶺鴒科","鳴禽","迷鳥"],["樹鷚","鶺鴒科","鳴禽","冬候鳥"],["白背鷚","鶺鴒科","鳴禽","過境鳥"],["赤喉鷚","鶺鴒科","鳴禽","冬候鳥"],["水鷚","鶺鴒科","鳴禽","迷鳥"],["黃腹鷚","鶺鴒科","鳴禽","冬候鳥"],["花雀","雀科","鳴禽","冬候鳥"],["臘嘴雀","雀科","鳴禽","冬候鳥"],["小桑鳲","雀科","鳴禽","冬候鳥"],["桑鳲","雀科","鳴禽","冬候鳥"],["普通朱雀","雀科","鳴禽","冬候鳥"],["臺灣朱雀","雀科","鳴禽","特有種"],["北朱雀","雀科","鳴禽","迷鳥"],["褐鷽","雀科","鳴禽","特有亞種"],["灰鷽","雀科","鳴禽","特有種"],["歐亞鷽","雀科","鳴禽","迷鳥"],["金翅雀","雀科","鳴禽","冬候鳥"],["赤胸朱頂雀","雀科","鳴禽","迷鳥"],["普通朱頂雀","雀科","鳴禽","迷鳥"],["紅交嘴雀","雀科","鳴禽","迷鳥"],["黃雀","雀科","鳴禽","冬候鳥"],["鐵爪鵐","鐵爪鵐科","鳴禽","迷鳥"],["雪鵐","鐵爪鵐科","鳴禽","迷鳥"],["冠鵐","鵐科","鳴禽","迷鳥"],["黑頭鵐","鵐科","鳴禽","過境鳥"],["褐頭鵐","鵐科","鳴禽","迷鳥"],["赤胸鵐","鵐科","鳴禽","冬候鳥"],["草鵐","鵐科","鳴禽","迷鳥"],["白頂鵐","鵐科","鳴禽","迷鳥"],["白頭鵐","鵐科","鳴禽","迷鳥"],["灰頸鵐","鵐科","鳴禽","迷鳥"],["圃鵐","鵐科","鳴禽","迷鳥"],["黃喉鵐","鵐科","鳴禽","冬候鳥"],["紅頸葦鵐","鵐科","鳴禽","迷鳥"],["葦鵐","鵐科","鳴禽","冬候鳥"],["蘆鵐","鵐科","鳴禽","迷鳥"],["金鵐","鵐科","鳴禽","過境鳥"],["小鵐","鵐科","鳴禽","冬候鳥"],["田鵐","鵐科","鳴禽","冬候鳥"],["野鵐","鵐科","鳴禽","過境鳥"],["灰頭黑臉鵐","鵐科","鳴禽","冬候鳥"],["黃喉黑臉鵐","鵐科","鳴禽","冬候鳥"],["鏽鵐","鵐科","鳴禽","過境鳥"],["黃眉鵐","鵐科","鳴禽","過境鳥"],["白眉鵐","鵐科","鳴禽","過境鳥"],["灰鵐","鵐科","鳴禽","迷鳥"],["稀樹草鵐","雀鵐科","鳴禽","迷鳥"]];
+
+function hashName(str, salt = 0) {
+  let h = 2166136261 ^ salt;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+function getBirdParams(b) {
+  const [name, famZh, modelKey, status] = b;
+  const base = FAMILY_MODELS[modelKey] || FAMILY_MODELS["鳴禽"];
+  const r1 = hashName(name, 1);
+  const r2 = hashName(name, 2);
+  const r3 = hashName(name, 3);
+  return {
+    name, famZh, modelKey, status,
+    baseFreq: base.f1 * (0.82 + r1 * 0.36),
+    endFreq:  base.f2 * (0.82 + r2 * 0.36),
+    dur:      base.dur * (0.8 + r3 * 0.4),
+    fmFreq:   base.fmF * (0.75 + r2 * 0.5),
+    fmDepth:  base.fmD * (0.75 + r1 * 0.5),
+    notes:    Math.max(1, Math.round(base.notes + (r3 - 0.5) * 2)),
+    gap:      base.gap * (0.8 + r1 * 0.4),
+    wave:     base.wave,
+    noise:    base.noise
+  };
+}
+
+const MODES = [
+  { label: "獨奏", count: 1 },
+  { label: "合唱 2", count: 2 },
+  { label: "合唱 4", count: 4 },
+  { label: "臺灣森林隨機", count: 4, random: true }
+];
+
+let audioCtx = null, masterGain = null, analyser = null, noiseBuffer = null;
+// 預設從「臺灣藍鵲」開始，若找不到則從第 0 隻開始
+let currentIdx = Math.max(0, TW_BIRDS.findIndex(b => b[0].includes("藍鵲")));
+let currentModeIdx = 2, volume = 60;
+let isStarted = false, isPaused = false, activeVoices = 0, loopTimer = null;
+
+const elName = document.getElementById("birdName");
+const elTag = document.getElementById("birdTag");
+const elIndexMode = document.getElementById("indexMode");
+const elVol = document.getElementById("volDisplay");
+const elDsp = document.getElementById("dspDisplay");
+const elHint = document.getElementById("startHint");
+const elPaused = document.getElementById("pausedBadge");
+const canvas = document.getElementById("vizCanvas");
+const ctx = canvas.getContext("2d");
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = volume / 100;
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    masterGain.connect(analyser);
+    analyser.connect(audioCtx.destination);
+
+    const bufSize = audioCtx.sampleRate;
+    noiseBuffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  if (!isStarted) {
+    isStarted = true;
+    elHint.style.opacity = "0";
+    startLoop();
+    drawVisualizer();
+  }
+}
+
+function updateUI() {
+  const b = TW_BIRDS[currentIdx];
+  const mode = MODES[currentModeIdx];
+  elName.textContent = mode.random ? "臺灣森林隨機" : b[0];
+  elTag.textContent = mode.random ? "703種" : b[3];
+  elTag.className = "tag";
+  if (!mode.random) {
+    if (b[3] === "特有種") elTag.classList.add("endemic");
+    else if (b[3] === "特有亞種") elTag.classList.add("subendemic");
+  }
+  elIndexMode.textContent = `${currentIdx + 1}/${TW_BIRDS.length} ${mode.label} · ${b[1]}`;
+  elVol.textContent = `音量 ${volume}%`;
+  const dspLoad = isPaused ? 4 : Math.min(98, 12 + activeVoices * 11);
+  elDsp.textContent = `${activeVoices}/8 聲 DSP ${dspLoad}%`;
+  elPaused.style.display = isPaused ? "block" : "none";
+  if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
+}
+
+function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
+  if (!audioCtx || isPaused || activeVoices >= 8) return;
+  const bird = getBirdParams(birdEntry);
+  const now = audioCtx.currentTime + delayOffset;
+  activeVoices++;
+  updateUI();
+
+  const pitchJitter = 0.94 + Math.random() * 0.12;
+  const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+  if (panner) { panner.pan.value = panVal; panner.connect(masterGain); }
+  const dest = panner || masterGain;
+
+  let t = now;
+  const noteCount = Math.max(1, bird.notes + Math.floor(Math.random() * 2 - 0.5));
+
+  for (let i = 0; i < noteCount; i++) {
+    const osc = audioCtx.createOscillator();
+    const fmOsc = audioCtx.createOscillator();
+    const fmGain = audioCtx.createGain();
+    const env = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+
+    osc.type = bird.wave;
+    const fStart = bird.baseFreq * pitchJitter * (0.96 + Math.random() * 0.08);
+    const fEnd = bird.endFreq * pitchJitter * (0.96 + Math.random() * 0.08);
+    osc.frequency.setValueAtTime(fStart, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(80, fEnd), t + bird.dur);
+
+    fmOsc.frequency.setValueAtTime(bird.fmFreq, t);
+    fmGain.gain.setValueAtTime(bird.fmDepth, t);
+    fmOsc.connect(fmGain);
+    fmGain.connect(osc.frequency);
+
+    env.gain.setValueAtTime(0.001, t);
+    env.gain.linearRampToValueAtTime(0.28, t + bird.dur * 0.15);
+    env.gain.exponentialRampToValueAtTime(0.001, t + bird.dur);
+
+    filter.type = "bandpass";
+    filter.frequency.value = (fStart + fEnd) / 2;
+    filter.Q.value = 1.6;
+
+    osc.connect(filter); filter.connect(env); env.connect(dest);
+    osc.start(t); fmOsc.start(t);
+    osc.stop(t + bird.dur + 0.02); fmOsc.stop(t + bird.dur + 0.02);
+
+    if (bird.noise > 0.05 && noiseBuffer) {
+      const nSrc = audioCtx.createBufferSource();
+      nSrc.buffer = noiseBuffer;
+      const nFilter = audioCtx.createBiquadFilter();
+      nFilter.type = "bandpass"; nFilter.frequency.value = fStart; nFilter.Q.value = 3;
+      const nEnv = audioCtx.createGain();
+      nEnv.gain.setValueAtTime(0.001, t);
+      nEnv.gain.linearRampToValueAtTime(bird.noise * 0.25, t + bird.dur * 0.2);
+      nEnv.gain.exponentialRampToValueAtTime(0.001, t + bird.dur);
+      nSrc.connect(nFilter); nFilter.connect(nEnv); nEnv.connect(dest);
+      nSrc.start(t); nSrc.stop(t + bird.dur + 0.02);
+    }
+    t += bird.dur + bird.gap * (0.85 + Math.random() * 0.3);
+  }
+
+  setTimeout(() => {
+    activeVoices = Math.max(0, activeVoices - 1);
+    updateUI();
+  }, Math.max(100, (t - audioCtx.currentTime) * 1000));
+}
+
+function scheduleNextBurst() {
+  if (!isStarted || isPaused) return;
+  const mode = MODES[currentModeIdx];
+  const calls = Math.min(mode.count, 1 + Math.floor(Math.random() * mode.count));
+  for (let i = 0; i < calls; i++) {
+    const bird = mode.random
+      ? TW_BIRDS[Math.floor(Math.random() * TW_BIRDS.length)]
+      : TW_BIRDS[currentIdx];
+    const delay = i * (0.15 + Math.random() * 0.45);
+    const pan = mode.count === 1 ? 0 : (Math.random() * 1.6 - 0.8);
+    triggerBirdCall(bird, delay, pan);
+  }
+  loopTimer = setTimeout(scheduleNextBurst, 1200 + Math.random() * 2200);
+}
+
+function startLoop() { clearTimeout(loopTimer); scheduleNextBurst(); }
+
+function drawVisualizer() {
+  requestAnimationFrame(drawVisualizer);
+  const w = canvas.width = canvas.clientWidth * 2;
+  const h = canvas.height = canvas.clientHeight * 2;
+  ctx.fillStyle = "rgba(5, 7, 10, 0.25)";
+  ctx.fillRect(0, 0, w, h);
+  if (!analyser) return;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(data);
+
+  ctx.lineWidth = 5;
+  const grad = ctx.createLinearGradient(w * 0.2, h * 0.8, w * 0.8, h * 0.2);
+  grad.addColorStop(0, "#38bdf8"); grad.addColorStop(0.5, "#4ade80"); grad.addColorStop(1, "#a3e635");
+  ctx.strokeStyle = grad; ctx.shadowBlur = 16; ctx.shadowColor = "#4ade80";
+  ctx.beginPath();
+  const sliceWidth = (w * 0.7) / data.length;
+  let x = w * 0.15;
+  for (let i = 0; i < data.length; i++) {
+    const v = (data[i] - 128) / 128.0;
+    const baseY = h * 0.65 - (i / data.length) * (h * 0.3);
+    const y = baseY + v * (h * 0.45);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    x += sliceWidth;
+  }
+  ctx.stroke();
+}
+
+function bindButton(el, onTap, onLongPress, repeatLong = false) {
+  let pressTimer = null, repeatTimer = null, isLong = false;
+  const start = (e) => {
+    e.preventDefault(); initAudio(); el.classList.add("pressing"); isLong = false;
+    pressTimer = setTimeout(() => {
+      isLong = true; onLongPress();
+      if (repeatLong) repeatTimer = setInterval(onLongPress, 120);
+    }, 450);
+  };
+  const end = (e) => {
+    e.preventDefault(); el.classList.remove("pressing");
+    clearTimeout(pressTimer); clearInterval(repeatTimer);
+    if (!isLong) onTap();
+  };
+  const cancel = () => { el.classList.remove("pressing"); clearTimeout(pressTimer); clearInterval(repeatTimer); };
+  el.addEventListener("pointerdown", start);
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointerleave", cancel);
+  el.addEventListener("pointercancel", cancel);
+}
+
+bindButton(document.getElementById("btnPrev"),
+  () => { currentIdx = (currentIdx - 1 + TW_BIRDS.length) % TW_BIRDS.length; updateUI(); triggerBirdCall(TW_BIRDS[currentIdx]); },
+  () => { volume = Math.max(0, volume - 5); updateUI(); }, true);
+
+bindButton(document.getElementById("btnMode"),
+  () => { currentModeIdx = (currentModeIdx + 1) % MODES.length; updateUI(); if (!isPaused) startLoop(); },
+  () => { isPaused = !isPaused; updateUI(); if (isPaused) clearTimeout(loopTimer); else startLoop(); }, false);
+
+bindButton(document.getElementById("btnNext"),
+  () => { currentIdx = (currentIdx + 1) % TW_BIRDS.length; updateUI(); triggerBirdCall(TW_BIRDS[currentIdx]); },
+  () => { volume = Math.min(100, volume + 5); updateUI(); }, true);
+
+document.getElementById("vizBox").addEventListener("pointerdown", () => {
+  initAudio();
+  if (!isPaused) {
+    const bird = MODES[currentModeIdx].random ? TW_BIRDS[Math.floor(Math.random() * TW_BIRDS.length)] : TW_BIRDS[currentIdx];
+    triggerBirdCall(bird, 0, 0);
+  }
+});
+
+// 搜尋與篩選邏輯
+const modal = document.getElementById("searchModal");
+const searchInput = document.getElementById("searchInput");
+const birdListEl = document.getElementById("birdList");
+let activeFilter = "";
+
+function renderList() {
+  const kw = searchInput.value.trim();
+  birdListEl.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  let shown = 0;
+  for (let idx = 0; idx < TW_BIRDS.length; idx++) {
+    const b = TW_BIRDS[idx];
+    if (activeFilter && b[2] !== activeFilter && b[3] !== activeFilter) continue;
+    if (kw && !b[0].includes(kw) && !b[1].includes(kw) && !b[2].includes(kw) && !b[3].includes(kw)) continue;
+    const div = document.createElement("div");
+    div.className = "bird-item" + (idx === currentIdx ? " active" : "");
+    div.innerHTML = `<span>${idx + 1}. ${b[0]}</span><span class="fam">${b[1]} · ${b[3]}</span>`;
+    div.onclick = () => {
+      initAudio();
+      currentIdx = idx;
+      if (MODES[currentModeIdx].random) currentModeIdx = 0;
+      modal.classList.remove("open");
+      updateUI();
+      triggerBirdCall(TW_BIRDS[currentIdx], 0, 0);
+    };
+    frag.appendChild(div);
+    shown++;
+    if (shown >= 150 && !kw && !activeFilter) break; // 未搜尋時先顯示前150筆保持流暢
+  }
+  birdListEl.appendChild(frag);
+}
+
+document.getElementById("filterBar").addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (!chip) return;
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+  chip.classList.add("active");
+  activeFilter = chip.dataset.f;
+  renderList();
+});
+
+document.getElementById("openSearch").onclick = () => { modal.classList.add("open"); renderList(); };
+document.getElementById("closeSearch").onclick = () => modal.classList.remove("open");
+searchInput.oninput = renderList;
+
+updateUI();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
