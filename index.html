@@ -280,20 +280,20 @@
 </div>
 
 <script>
-// 12 大聲學物理模型
+// 12 大鳥類鳴管物理模型 (擬真聲學：純音疊加泛音、平滑頻率曲線、氣息雜訊、森林空間殘響)
 const FAMILY_MODELS = {
-  "鴉科":   { f1: 1800, f2: 1150, dur: 0.30, fmF: 52, fmD: 380, notes: 2, gap: 0.14, wave: "sawtooth", noise: 0.22 },
-  "畫眉":   { f1: 2500, f2: 3800, dur: 0.17, fmF: 26, fmD: 420, notes: 4, gap: 0.08, wave: "sine",     noise: 0.02 },
-  "鳴禽":   { f1: 3600, f2: 4600, dur: 0.11, fmF: 30, fmD: 240, notes: 5, gap: 0.06, wave: "sine",     noise: 0.02 },
-  "敲擊":   { f1: 950,  f2: 920,  dur: 0.10, fmF: 6,  fmD: 18,  notes: 6, gap: 0.12, wave: "triangle", noise: 0.05 },
-  "猛禽":   { f1: 3100, f2: 2100, dur: 0.65, fmF: 12, fmD: 90,  notes: 1, gap: 0.35, wave: "sawtooth", noise: 0.08 },
-  "貓頭鷹": { f1: 580,  f2: 520,  dur: 0.42, fmF: 5,  fmD: 15,  notes: 2, gap: 0.35, wave: "sine",     noise: 0.03 },
-  "鴿鳩":   { f1: 680,  f2: 610,  dur: 0.22, fmF: 18, fmD: 35,  notes: 3, gap: 0.15, wave: "sine",     noise: 0.02 },
-  "杜鵑":   { f1: 1550, f2: 1180, dur: 0.26, fmF: 4,  fmD: 15,  notes: 2, gap: 0.22, wave: "sine",     noise: 0.01 },
-  "雁鴨":   { f1: 1050, f2: 820,  dur: 0.22, fmF: 42, fmD: 220, notes: 3, gap: 0.12, wave: "sawtooth", noise: 0.16 },
-  "水鳥":   { f1: 2900, f2: 3400, dur: 0.14, fmF: 15, fmD: 120, notes: 3, gap: 0.10, wave: "triangle", noise: 0.06 },
-  "雉雞":   { f1: 1250, f2: 900,  dur: 0.24, fmF: 38, fmD: 260, notes: 3, gap: 0.11, wave: "sawtooth", noise: 0.18 },
-  "夜鷹":   { f1: 2200, f2: 2600, dur: 0.08, fmF: 10, fmD: 40,  notes: 1, gap: 0.40, wave: "triangle", noise: 0.04 }
+  "鴉科":   { f1: 1150, f2: 780,  dur: 0.28, contour: "rasp",   harm: 0.35, amF: 58, amD: 0.55, notes: 2, gap: 0.14, breath: 0.28 },
+  "畫眉":   { f1: 2300, f2: 3700, dur: 0.16, contour: "arch",   harm: 0.12, amF: 16, amD: 0.15, notes: 4, gap: 0.07, breath: 0.06 },
+  "鳴禽":   { f1: 3500, f2: 4900, dur: 0.09, contour: "chirp",  harm: 0.08, amF: 28, amD: 0.12, notes: 5, gap: 0.05, breath: 0.05 },
+  "敲擊":   { f1: 920,  f2: 890,  dur: 0.07, contour: "wood",   harm: 0.20, amF: 0,  amD: 0,    notes: 6, gap: 0.12, breath: 0.12 },
+  "猛禽":   { f1: 3200, f2: 2050, dur: 0.62, contour: "glide",  harm: 0.18, amF: 14, amD: 0.18, notes: 1, gap: 0.35, breath: 0.16 },
+  "貓頭鷹": { f1: 540,  f2: 470,  dur: 0.42, contour: "hoot",   harm: 0.04, amF: 6,  amD: 0.10, notes: 2, gap: 0.36, breath: 0.08 },
+  "鴿鳩":   { f1: 620,  f2: 560,  dur: 0.24, contour: "coo",    harm: 0.05, amF: 22, amD: 0.28, notes: 3, gap: 0.16, breath: 0.07 },
+  "杜鵑":   { f1: 1580, f2: 1220, dur: 0.20, contour: "cuckoo", harm: 0.04, amF: 4,  amD: 0.05, notes: 2, gap: 0.18, breath: 0.05 },
+  "雁鴨":   { f1: 950,  f2: 720,  dur: 0.20, contour: "rasp",   harm: 0.32, amF: 44, amD: 0.50, notes: 3, gap: 0.11, breath: 0.22 },
+  "水鳥":   { f1: 2700, f2: 3500, dur: 0.13, contour: "up",     harm: 0.10, amF: 18, amD: 0.15, notes: 3, gap: 0.09, breath: 0.08 },
+  "雉雞":   { f1: 1180, f2: 850,  dur: 0.22, contour: "rasp",   harm: 0.28, amF: 48, amD: 0.45, notes: 3, gap: 0.10, breath: 0.20 },
+  "夜鷹":   { f1: 2150, f2: 2650, dur: 0.07, contour: "up",     harm: 0.12, amF: 0,  amD: 0,    notes: 1, gap: 0.45, breath: 0.06 }
 };
 
 // 2026 臺灣鳥類名錄正表 完整 703 種 [中文名, 科名, 聲學模型, 狀態]
@@ -316,15 +316,16 @@ function getBirdParams(b) {
   const r3 = hashName(name, 3);
   return {
     name, famZh, modelKey, status,
-    baseFreq: base.f1 * (0.82 + r1 * 0.36),
-    endFreq:  base.f2 * (0.82 + r2 * 0.36),
-    dur:      base.dur * (0.8 + r3 * 0.4),
-    fmFreq:   base.fmF * (0.75 + r2 * 0.5),
-    fmDepth:  base.fmD * (0.75 + r1 * 0.5),
+    baseFreq: base.f1 * (0.85 + r1 * 0.30),
+    endFreq:  base.f2 * (0.85 + r2 * 0.30),
+    dur:      base.dur * (0.85 + r3 * 0.30),
+    contour:  base.contour,
+    harm:     base.harm,
+    amF:      base.amF * (0.8 + r2 * 0.4),
+    amD:      base.amD,
     notes:    Math.max(1, Math.round(base.notes + (r3 - 0.5) * 2)),
-    gap:      base.gap * (0.8 + r1 * 0.4),
-    wave:     base.wave,
-    noise:    base.noise
+    gap:      base.gap * (0.85 + r1 * 0.3),
+    breath:   base.breath
   };
 }
 
@@ -335,7 +336,7 @@ const MODES = [
   { label: "臺灣森林隨機", count: 4, random: true }
 ];
 
-let audioCtx = null, masterGain = null, analyser = null, noiseBuffer = null;
+let audioCtx = null, masterGain = null, dryGain = null, wetGain = null, convolver = null, analyser = null, noiseBuffer = null;
 // 預設從「臺灣藍鵲」開始，若找不到則從第 0 隻開始
 let currentIdx = Math.max(0, TW_BIRDS.findIndex(b => b[0].includes("藍鵲")));
 let currentModeIdx = 2, volume = 60;
@@ -351,21 +352,61 @@ const elPaused = document.getElementById("pausedBadge");
 const canvas = document.getElementById("vizCanvas");
 const ctx = canvas.getContext("2d");
 
+// 合成森林立體聲殘響脈衝響應 (Impulse Response)，消除乾澀電子感
+function createForestReverb(ctx, duration = 1.6, decay = 2.8) {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * duration);
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    let lastOut = 0;
+    for (let i = 0; i < length; i++) {
+      const n = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      // 簡單低通濾波模擬樹葉吸音效果
+      lastOut = lastOut * 0.72 + n * 0.28;
+      data[i] = lastOut;
+    }
+  }
+  return impulse;
+}
+
 function initAudio() {
   if (!audioCtx) {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AudioContext();
     masterGain = audioCtx.createGain();
     masterGain.gain.value = volume / 100;
+
+    // 乾濕音分離：乾音直出 + 森林殘響
+    dryGain = audioCtx.createGain();
+    dryGain.gain.value = 0.78;
+    wetGain = audioCtx.createGain();
+    wetGain.gain.value = 0.42;
+
+    convolver = audioCtx.createConvolver();
+    convolver.buffer = createForestReverb(audioCtx, 1.5, 3.0);
+
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
+
+    dryGain.connect(masterGain);
+    convolver.connect(wetGain);
+    wetGain.connect(masterGain);
     masterGain.connect(analyser);
     analyser.connect(audioCtx.destination);
 
-    const bufSize = audioCtx.sampleRate;
+    // 柔和粉紅噪音緩衝區 (供鳥鳴氣息與沙啞聲使用)
+    const bufSize = audioCtx.sampleRate * 2;
     noiseBuffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < bufSize; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.950 * b2 + white * 0.048;
+      data[i] = (b0 + b1 + b2 + white * 0.18) * 0.8;
+    }
   }
   if (audioCtx.state === "suspended") audioCtx.resume();
   if (!isStarted) {
@@ -394,6 +435,45 @@ function updateUI() {
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
 }
 
+// 產生平滑自然的鳴管音高曲線
+function buildPitchCurve(contour, fStart, fEnd, steps = 32) {
+  const curve = new Float32Array(steps);
+  for (let i = 0; i < steps; i++) {
+    const p = i / (steps - 1);
+    let f = fStart;
+    if (contour === "arch") {
+      // 畫眉類：先上揚再柔順滑落
+      const arch = Math.sin(p * Math.PI);
+      f = fStart + (fEnd - fStart) * arch;
+    } else if (contour === "chirp") {
+      // 鳴禽類：快速拋物線跳躍
+      f = fStart + (fEnd - fStart) * Math.pow(p, 0.55) + Math.sin(p * Math.PI * 3) * (fStart * 0.04);
+    } else if (contour === "glide") {
+      // 猛禽類：高空長嘯微幅滑降
+      f = fStart * (1 + 0.04 * Math.sin(p * Math.PI)) - (fStart - fEnd) * Math.pow(p, 1.4);
+    } else if (contour === "hoot") {
+      // 貓頭鷹：起音略低、中段飽滿、尾音微降
+      f = fStart * (0.94 + 0.08 * Math.sin(p * Math.PI * 0.8)) - (fStart - fEnd) * p;
+    } else if (contour === "coo") {
+      // 鴿鳩類：圓潤咕咕顫音
+      f = fStart + (fEnd - fStart) * p + Math.sin(p * Math.PI * 4) * 18;
+    } else if (contour === "wood") {
+      // 五色鳥/啄木鳥：木魚般共鳴，音高極快微降
+      f = fStart * (1.06 - 0.08 * Math.pow(p, 0.4));
+    } else if (contour === "up") {
+      // 水鳥/夜鷹：清脆上揚
+      f = fStart + (fEnd - fStart) * Math.pow(p, 0.7);
+    } else if (contour === "rasp") {
+      // 鴉科/雉雞：略帶粗啞下滑
+      f = fStart + (fEnd - fStart) * Math.pow(p, 1.2) + Math.sin(p * Math.PI * 6) * 25;
+    } else {
+      f = fStart + (fEnd - fStart) * p;
+    }
+    curve[i] = Math.max(80, f);
+  }
+  return curve;
+}
+
 function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
   if (!audioCtx || isPaused || activeVoices >= 8) return;
   const bird = getBirdParams(birdEntry);
@@ -401,63 +481,119 @@ function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
   activeVoices++;
   updateUI();
 
-  const pitchJitter = 0.94 + Math.random() * 0.12;
+  // 模擬距離感：遠處的鳥聲音較小、殘響較多
+  const dist = 0.55 + Math.random() * 0.45;
+  const pitchJitter = 0.96 + Math.random() * 0.08;
+
   const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
-  if (panner) { panner.pan.value = panVal; panner.connect(masterGain); }
-  const dest = panner || masterGain;
+  const voiceDry = audioCtx.createGain();
+  const voiceWet = audioCtx.createGain();
+  voiceDry.gain.value = dist;
+  voiceWet.gain.value = 0.35 + (1 - dist) * 0.9;
+
+  if (panner) {
+    panner.pan.value = panVal;
+    panner.connect(voiceDry);
+    panner.connect(voiceWet);
+  }
+  voiceDry.connect(dryGain);
+  voiceWet.connect(convolver);
+  const dest = panner || voiceDry;
 
   let t = now;
-  const noteCount = Math.max(1, bird.notes + Math.floor(Math.random() * 2 - 0.5));
+  const noteCount = bird.contour === "cuckoo" ? 2 : Math.max(1, bird.notes + Math.floor(Math.random() * 2 - 0.5));
 
   for (let i = 0; i < noteCount; i++) {
-    const osc = audioCtx.createOscillator();
-    const fmOsc = audioCtx.createOscillator();
-    const fmGain = audioCtx.createGain();
+    // 杜鵑兩聲「布-穀」音高差三度；其他鳥類每音節自然變化
+    const noteScale = (bird.contour === "cuckoo")
+      ? (i === 0 ? 1.18 : 0.95)
+      : (0.93 + Math.random() * 0.14);
+
+    const dur = Math.max(0.04, bird.dur * (0.88 + Math.random() * 0.24));
+    const fStart = bird.baseFreq * pitchJitter * noteScale;
+    const fEnd = bird.endFreq * pitchJitter * noteScale;
+    const curve = buildPitchCurve(bird.contour, fStart, fEnd);
+
+    // 1. 主鳴管 (純淨正弦波，避免鋸齒波的塑膠電子感)
+    const osc1 = audioCtx.createOscillator();
+    osc1.type = "sine";
+    osc1.frequency.setValueCurveAtTime(curve, t, dur);
+
+    // 2. 第二泛音 (溫潤亮度)
+    const osc2 = audioCtx.createOscillator();
+    osc2.type = "sine";
+    const curve2 = curve.map(v => v * 2);
+    osc2.frequency.setValueCurveAtTime(curve2, t, dur);
+    const harmGain = audioCtx.createGain();
+    harmGain.gain.value = bird.harm;
+
+    // 3. 鳴管共振濾波器 (模擬鳥類氣管與喙部共鳴)
+    const formant = audioCtx.createBiquadFilter();
+    formant.type = "lowpass";
+    formant.frequency.value = Math.min(8000, Math.max(fStart, fEnd) * 2.2);
+    formant.Q.value = 1.2;
+
+    // 4. 柔和包絡線 (圓滑起音與自然衰減，消除卡嗒電子音)
     const env = audioCtx.createGain();
-    const filter = audioCtx.createBiquadFilter();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.26, t + Math.max(0.012, dur * 0.18));
+    env.gain.setValueAtTime(0.24, t + dur * 0.55);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
-    osc.type = bird.wave;
-    const fStart = bird.baseFreq * pitchJitter * (0.96 + Math.random() * 0.08);
-    const fEnd = bird.endFreq * pitchJitter * (0.96 + Math.random() * 0.08);
-    osc.frequency.setValueAtTime(fStart, t);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(80, fEnd), t + bird.dur);
+    // 5. AM 振幅調變 (模擬雙鳴管自然顫音與粗啞聲)
+    let amOsc = null;
+    if (bird.amF > 0 && bird.amD > 0) {
+      const amGain = audioCtx.createGain();
+      amGain.gain.value = 1 - bird.amD * 0.5;
+      amOsc = audioCtx.createOscillator();
+      amOsc.type = "sine";
+      amOsc.frequency.setValueAtTime(bird.amF * (0.9 + Math.random() * 0.2), t);
+      const amDepth = audioCtx.createGain();
+      amDepth.gain.value = bird.amD * 0.5;
+      amOsc.connect(amDepth);
+      amDepth.connect(amGain.gain);
 
-    fmOsc.frequency.setValueAtTime(bird.fmFreq, t);
-    fmGain.gain.setValueAtTime(bird.fmDepth, t);
-    fmOsc.connect(fmGain);
-    fmGain.connect(osc.frequency);
+      osc1.connect(formant);
+      osc2.connect(harmGain);
+      harmGain.connect(formant);
+      formant.connect(amGain);
+      amGain.connect(env);
+      amOsc.start(t);
+      amOsc.stop(t + dur + 0.03);
+    } else {
+      osc1.connect(formant);
+      osc2.connect(harmGain);
+      harmGain.connect(formant);
+      formant.connect(env);
+    }
 
-    env.gain.setValueAtTime(0.001, t);
-    env.gain.linearRampToValueAtTime(0.28, t + bird.dur * 0.15);
-    env.gain.exponentialRampToValueAtTime(0.001, t + bird.dur);
+    env.connect(dest);
+    osc1.start(t); osc2.start(t);
+    osc1.stop(t + dur + 0.03); osc2.stop(t + dur + 0.03);
 
-    filter.type = "bandpass";
-    filter.frequency.value = (fStart + fEnd) / 2;
-    filter.Q.value = 1.6;
-
-    osc.connect(filter); filter.connect(env); env.connect(dest);
-    osc.start(t); fmOsc.start(t);
-    osc.stop(t + bird.dur + 0.02); fmOsc.stop(t + bird.dur + 0.02);
-
-    if (bird.noise > 0.05 && noiseBuffer) {
+    // 6. 氣息聲 (粉紅噪音經窄頻濾波，增加真實空氣感)
+    if (bird.breath > 0.02 && noiseBuffer) {
       const nSrc = audioCtx.createBufferSource();
       nSrc.buffer = noiseBuffer;
       const nFilter = audioCtx.createBiquadFilter();
-      nFilter.type = "bandpass"; nFilter.frequency.value = fStart; nFilter.Q.value = 3;
+      nFilter.type = "bandpass";
+      nFilter.frequency.value = (fStart + fEnd) * 0.55;
+      nFilter.Q.value = 2.8;
       const nEnv = audioCtx.createGain();
-      nEnv.gain.setValueAtTime(0.001, t);
-      nEnv.gain.linearRampToValueAtTime(bird.noise * 0.25, t + bird.dur * 0.2);
-      nEnv.gain.exponentialRampToValueAtTime(0.001, t + bird.dur);
+      nEnv.gain.setValueAtTime(0.0001, t);
+      nEnv.gain.exponentialRampToValueAtTime(bird.breath * 0.22, t + dur * 0.2);
+      nEnv.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       nSrc.connect(nFilter); nFilter.connect(nEnv); nEnv.connect(dest);
-      nSrc.start(t); nSrc.stop(t + bird.dur + 0.02);
+      nSrc.start(t, Math.random() * 0.8, dur + 0.03);
     }
-    t += bird.dur + bird.gap * (0.85 + Math.random() * 0.3);
+
+    t += dur + bird.gap * (0.8 + Math.random() * 0.45);
   }
 
   setTimeout(() => {
     activeVoices = Math.max(0, activeVoices - 1);
     updateUI();
-  }, Math.max(100, (t - audioCtx.currentTime) * 1000));
+  }, Math.max(150, (t - audioCtx.currentTime) * 1000 + 200));
 }
 
 function scheduleNextBurst() {

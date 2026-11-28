@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tw-bird-synth-v1';
+const CACHE_NAME = 'tw-bird-synth-v2';
 const ASSETS = [
   './',
   './index.html',
