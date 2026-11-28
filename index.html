@@ -317,7 +317,7 @@
     </div>
     <div class="right-info">
       <button class="search-pill" id="openSearchBtn">🔍 名錄</button>
-      <div class="dsp-text" id="dspDisplay">0/8 聲 · v5</div>
+      <div class="dsp-text" id="dspDisplay">0/8 聲 · v6</div>
     </div>
   </div>
 
@@ -370,20 +370,20 @@
 </div>
 
 <script>
-// 12 大雙鳴管物理聲學模型 (v3: 逐取樣點非線性鳴管合成 + 氣流亂流 + 多段式樂句文法)
+// 12 大雙鳴管物理聲學模型 (v6: 全面矯正破音失真，降低 drive、柔和化氣息與泛音)
 const FAMILY_MODELS = {
-  "鴉科":   { fMin: 750,  fMax: 1550, style: "caw",     drive: 2.8, jitter: 0.045, breath: 0.35, phraseLen: [2, 4] },
-  "畫眉":   { fMin: 1800, fMax: 4200, style: "melodic", drive: 1.3, jitter: 0.015, breath: 0.08, phraseLen: [3, 6] },
-  "鳴禽":   { fMin: 3000, fMax: 6200, style: "warble",  drive: 1.2, jitter: 0.020, breath: 0.06, phraseLen: [4, 8] },
-  "敲擊":   { fMin: 820,  fMax: 1150, style: "wood",    drive: 1.8, jitter: 0.010, breath: 0.14, phraseLen: [5, 9] },
-  "猛禽":   { fMin: 1900, fMax: 3600, style: "scream",  drive: 2.1, jitter: 0.025, breath: 0.22, phraseLen: [1, 2] },
-  "貓頭鷹": { fMin: 420,  fMax: 680,  style: "hoot",    drive: 1.1, jitter: 0.012, breath: 0.12, phraseLen: [2, 3] },
-  "鴿鳩":   { fMin: 500,  fMax: 760,  style: "coo",     drive: 1.15,jitter: 0.014, breath: 0.10, phraseLen: [3, 5] },
-  "杜鵑":   { fMin: 1100, fMax: 1750, style: "cuckoo",  drive: 1.05,jitter: 0.008, breath: 0.06, phraseLen: [2, 2] },
-  "雁鴨":   { fMin: 650,  fMax: 1250, style: "quack",   drive: 2.6, jitter: 0.040, breath: 0.28, phraseLen: [2, 5] },
-  "水鳥":   { fMin: 2200, fMax: 4100, style: "pipe",    drive: 1.4, jitter: 0.018, breath: 0.10, phraseLen: [2, 4] },
-  "雉雞":   { fMin: 800,  fMax: 1600, style: "crow",    drive: 2.4, jitter: 0.038, breath: 0.26, phraseLen: [2, 4] },
-  "夜鷹":   { fMin: 1900, fMax: 3100, style: "night",   drive: 1.6, jitter: 0.015, breath: 0.10, phraseLen: [1, 2] }
+  "鴉科":   { fMin: 950,  fMax: 1850, style: "magpie",  drive: 1.25, jitter: 0.015, breath: 0.08, phraseLen: [2, 3] },
+  "畫眉":   { fMin: 1800, fMax: 4000, style: "melodic", drive: 1.12, jitter: 0.012, breath: 0.05, phraseLen: [3, 6] },
+  "鳴禽":   { fMin: 2900, fMax: 5600, style: "warble",  drive: 1.08, jitter: 0.015, breath: 0.04, phraseLen: [4, 7] },
+  "敲擊":   { fMin: 820,  fMax: 1120, style: "wood",    drive: 1.20, jitter: 0.008, breath: 0.06, phraseLen: [5, 8] },
+  "猛禽":   { fMin: 1900, fMax: 3400, style: "scream",  drive: 1.22, jitter: 0.016, breath: 0.10, phraseLen: [1, 2] },
+  "貓頭鷹": { fMin: 420,  fMax: 660,  style: "hoot",    drive: 1.02, jitter: 0.010, breath: 0.07, phraseLen: [2, 3] },
+  "鴿鳩":   { fMin: 500,  fMax: 740,  style: "coo",     drive: 1.05, jitter: 0.010, breath: 0.06, phraseLen: [3, 5] },
+  "杜鵑":   { fMin: 1100, fMax: 1700, style: "cuckoo",  drive: 1.02, jitter: 0.006, breath: 0.04, phraseLen: [2, 2] },
+  "雁鴨":   { fMin: 680,  fMax: 1180, style: "quack",   drive: 1.32, jitter: 0.018, breath: 0.10, phraseLen: [2, 4] },
+  "水鳥":   { fMin: 2200, fMax: 3900, style: "pipe",    drive: 1.12, jitter: 0.014, breath: 0.06, phraseLen: [2, 4] },
+  "雉雞":   { fMin: 850,  fMax: 1500, style: "crow",    drive: 1.30, jitter: 0.018, breath: 0.10, phraseLen: [2, 4] },
+  "夜鷹":   { fMin: 1900, fMax: 2950, style: "night",   drive: 1.15, jitter: 0.012, breath: 0.06, phraseLen: [1, 2] }
 };
 
 // 2026 臺灣鳥類名錄正表 完整 703 種 [中文名, 科名, 聲學模型, 狀態]
@@ -500,10 +500,19 @@ function initAudio() {
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 256;
 
+    // 加入防破音壓縮限制器 (DynamicsCompressor)，合唱 4 聲也不會爆音
+    const compressor = audioCtx.createDynamicsCompressor();
+    compressor.threshold.value = -12;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 6;
+    compressor.attack.value = 0.005;
+    compressor.release.value = 0.15;
+
     dryGain.connect(masterGain);
     convolver.connect(wetGain);
     wetGain.connect(masterGain);
-    masterGain.connect(analyser);
+    masterGain.connect(compressor);
+    compressor.connect(analyser);
     analyser.connect(audioCtx.destination);
 
     // 柔和粉紅噪音緩衝區 (供鳥鳴氣息與沙啞聲使用)
@@ -548,7 +557,7 @@ function updateUI() {
   elVol.textContent = `${volume}%`;
   if (elVolSlider && Number(elVolSlider.value) !== volume) elVolSlider.value = volume;
   const dspLoad = isPaused ? 4 : Math.min(98, 12 + activeVoices * 11);
-  elDsp.textContent = `${activeVoices}/8 聲 · DSP ${dspLoad}% · v5`;
+  elDsp.textContent = `${activeVoices}/8 聲 · DSP ${dspLoad}% · v6`;
   elPaused.style.display = isPaused ? "block" : "none";
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
 }
@@ -570,9 +579,12 @@ function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift) {
   const span = bird.span;
   const drive = bird.drive;
   const trill = bird.trillRate * (0.85 + Math.random() * 0.3);
-  const detuneRatio = (bird.style === "caw" || bird.style === "quack" || bird.style === "crow")
-    ? (1.03 + Math.random() * 0.05) // 雙鳴管非和諧失諧 -> 產生真實沙啞/粗啞感
-    : (1.002 + Math.random() * 0.006); // 微幅失諧 -> 產生自然厚度
+  // 柔和化雙鳴管頻率差，避免刺耳金屬破音
+  const detuneRatio = (bird.style === "magpie")
+    ? 1.502 // 臺灣藍鵲/鴉科：五度泛音共鳴，帶清亮鈴聲感
+    : (bird.style === "quack" || bird.style === "crow")
+      ? (1.012 + Math.random() * 0.014)
+      : (1.002 + Math.random() * 0.005);
 
   // 預先決定這顆音節的目標滑音方向
   const upDir = (sylType === "up" || sylType === "chirp") ? 1 : -1;
@@ -609,11 +621,14 @@ function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift) {
       const vib = Math.sin(2 * Math.PI * trill * (i / sr));
       f = f0 * (0.95 + 0.12 * Math.sin(p * Math.PI) + 0.14 * vib);
       env *= (0.72 + 0.28 * vib); // 顫音同步帶動氣流強弱
+    } else if (sylType === "magpie") {
+      // 臺灣藍鵲/鴉科：清亮「鏘—」或「嘎鏗—」滑音，不破音
+      f = f0 * (1.18 - 0.28 * Math.pow(p, 0.85) + 0.06 * Math.sin(p * Math.PI * 2));
     } else if (sylType === "caw") {
-      // 鴉科/雁鴨/雉雞：下墜弧線 + 快速喉部震動
-      const rasp = Math.sin(2 * Math.PI * (42 + p * 18) * (i / sr));
-      f = f0 * (1.12 - 0.35 * Math.pow(p, 1.3)) * (1 + 0.08 * rasp);
-      env *= (0.65 + 0.35 * rasp);
+      // 雁鴨/雉雞：溫和喉部共鳴，去掉過度失真
+      const rasp = Math.sin(2 * Math.PI * (26 + p * 8) * (i / sr));
+      f = f0 * (1.08 - 0.24 * Math.pow(p, 1.1)) * (1 + 0.025 * rasp);
+      env *= (0.82 + 0.18 * rasp);
     } else if (sylType === "hoot") {
       f = f0 * (0.94 + 0.09 * Math.sin(p * Math.PI * 0.85) - 0.10 * p);
     } else if (sylType === "coo") {
@@ -652,7 +667,7 @@ function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift) {
     bp1 += cutoff * ((raw + breathSig) - bp1);
     bp2 += cutoff * (bp1 - bp2);
 
-    out[i] = bp2 * env * 0.48;
+    out[i] = bp2 * env * 0.36;
   }
   return buf;
 }
@@ -681,9 +696,14 @@ function generatePhrasePlan(bird) {
       dur = (0.065 + Math.random() * 0.06) / bird.speed;
       gap = (0.03 + Math.random() * 0.05) / bird.speed;
       pShift = 0.85 + Math.random() * 0.30;
-    } else if (bird.style === "caw" || bird.style === "quack" || bird.style === "crow") {
+    } else if (bird.style === "magpie") {
+      type = "magpie";
+      dur = (0.16 + Math.random() * 0.10) / bird.speed;
+      gap = (0.14 + Math.random() * 0.12) / bird.speed;
+      pShift = (i === 0) ? 1.08 : (0.94 + Math.random() * 0.12);
+    } else if (bird.style === "quack" || bird.style === "crow") {
       type = "caw";
-      dur = (0.18 + Math.random() * 0.14) / bird.speed;
+      dur = (0.16 + Math.random() * 0.10) / bird.speed;
       gap = (0.10 + Math.random() * 0.12) / bird.speed;
     } else if (bird.style === "hoot") {
       type = "hoot";
