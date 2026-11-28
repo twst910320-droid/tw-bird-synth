@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>臺灣鳥類合成器 DSP (2026完整名錄)</title>
@@ -17,78 +17,102 @@
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
   }
-  body {
+  html, body {
     margin: 0;
-    background: #111;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #05070a;
     color: #eee;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100dvh;
     overflow: hidden;
   }
-  .device {
-    width: min(94vw, 390px);
-    aspect-ratio: 1 / 1.08;
-    background: #f2f2f2;
-    border-radius: 32px;
-    padding: 16px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.7), inset 0 2px 4px rgba(255,255,255,0.8);
+  body {
     display: flex;
+    justify-content: center;
   }
   .screen {
-    flex: 1;
+    width: 100%;
+    max-width: 540px;
+    height: 100dvh;
     background: #05070a;
-    border-radius: 20px;
-    padding: 14px;
+    padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 22px) 20px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     position: relative;
     overflow: hidden;
-    box-shadow: inset 0 0 12px rgba(0,0,0,0.9);
   }
+  /* 頂部資訊列 */
   .header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    border-bottom: 1px solid #222a33;
-    padding-bottom: 8px;
+    gap: 12px;
+    border-bottom: 1px solid #1e293b;
+    padding-bottom: 14px;
     z-index: 2;
   }
-  .title-box { cursor: pointer; max-width: 68%; }
+  .title-box {
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+  }
   .bird-name {
-    font-size: 19px;
+    font-size: 26px;
     font-weight: 700;
     color: #fff;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 8px;
+    line-height: 1.2;
   }
   .tag {
-    font-size: 10px;
-    padding: 2px 5px;
-    border-radius: 4px;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 6px;
     background: #1e293b;
     color: #38bdf8;
-    font-weight: 500;
+    font-weight: 600;
+    white-space: nowrap;
   }
   .tag.endemic { background: #14532d; color: #4ade80; }
   .tag.subendemic { background: #164e63; color: #22d3ee; }
   .sub-info {
-    font-size: 11px;
-    color: #8b9bb4;
-    margin-top: 4px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  }
-  .right-info { text-align: right; }
-  .vol-text {
     font-size: 13px;
-    color: #c8d6e5;
+    color: #94a3b8;
+    margin-top: 6px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+  .right-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .search-pill {
+    background: #141e2b;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .search-pill:active {
+    background: #1e293b;
+    border-color: #4ade80;
+  }
+  .dsp-text {
+    font-size: 11px;
+    color: #64748b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* 中間視覺化滿版區 */
   .viz-container {
     flex: 1;
     position: relative;
@@ -96,19 +120,25 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    margin: 8px 0;
   }
-  canvas { width: 100%; height: 100%; display: block; }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
   .tap-hint {
     position: absolute;
-    font-size: 12px;
+    font-size: 14px;
     color: #4ade80;
-    background: rgba(0,0,0,0.75);
-    padding: 8px 14px;
-    border-radius: 20px;
+    background: rgba(5, 7, 10, 0.85);
+    padding: 12px 20px;
+    border-radius: 24px;
     border: 1px solid #22c55e;
     pointer-events: none;
     transition: opacity 0.3s;
     text-align: center;
+    line-height: 1.5;
   }
   .paused-badge {
     position: absolute;
@@ -116,59 +146,108 @@
     left: 50%;
     transform: translate(-50%, -50%);
     color: #f87171;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: bold;
-    letter-spacing: 2px;
-    background: rgba(0,0,0,0.85);
-    padding: 6px 14px;
-    border-radius: 8px;
+    letter-spacing: 3px;
+    background: rgba(5, 7, 10, 0.9);
+    padding: 10px 20px;
+    border-radius: 12px;
     border: 1px solid #f87171;
     display: none;
   }
+
+  /* 底部控制區 */
+  .bottom-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 2;
+  }
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #0d131c;
+    border: 1px solid #1e293b;
+    border-radius: 14px;
+    padding: 10px 14px;
+  }
+  .vol-label {
+    font-size: 12px;
+    color: #94a3b8;
+    white-space: nowrap;
+  }
+  .vol-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    background: #1e293b;
+    border-radius: 3px;
+    outline: none;
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+    cursor: pointer;
+  }
+  .vol-val {
+    font-size: 13px;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    min-width: 38px;
+    text-align: right;
+  }
+
   .controls {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    z-index: 2;
+    gap: 10px;
   }
   .btn {
-    background: #141920;
-    border: 1px solid #2a3441;
-    border-radius: 10px;
-    padding: 10px 4px;
+    background: #111822;
+    border: 1px solid #263244;
+    border-radius: 16px;
+    padding: 16px 6px;
     text-align: center;
-    color: #e2e8f0;
+    color: #f1f5f9;
     cursor: pointer;
     touch-action: none;
+    transition: background 0.1s, transform 0.1s, border-color 0.1s;
   }
   .btn:active, .btn.pressing {
-    background: #232d3b;
+    background: #1e293b;
     border-color: #4ade80;
     transform: scale(0.96);
   }
-  .btn-main { font-size: 13px; font-weight: 600; }
-  .btn-sub { font-size: 10px; color: #64748b; margin-top: 3px; }
+  .btn-main { font-size: 15px; font-weight: 600; }
+  .btn-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
 
-  /* 搜尋視窗 */
+  /* 全螢幕搜尋與篩選視窗 */
   .modal {
-    position: absolute;
+    position: fixed;
     inset: 0;
-    background: rgba(5, 7, 10, 0.97);
-    z-index: 10;
+    background: #05070a;
+    z-index: 20;
     display: none;
     flex-direction: column;
-    padding: 12px;
+    padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 14px) 16px;
   }
   .modal.open { display: flex; }
-  .modal-top { display: flex; gap: 6px; margin-bottom: 8px; }
+  .modal-top { display: flex; gap: 8px; margin-bottom: 10px; }
   .search-input {
     flex: 1;
-    background: #141920;
+    background: #111822;
     border: 1px solid #334155;
-    border-radius: 8px;
+    border-radius: 12px;
     color: #fff;
-    padding: 8px 10px;
-    font-size: 14px;
+    padding: 11px 14px;
+    font-size: 16px;
     outline: none;
     -webkit-user-select: text;
     user-select: text;
@@ -177,71 +256,82 @@
     background: #1e293b;
     border: none;
     color: #e2e8f0;
-    border-radius: 8px;
-    padding: 0 12px;
-    font-size: 13px;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
   }
   .filter-bar {
     display: flex;
-    gap: 5px;
+    gap: 8px;
     overflow-x: auto;
-    padding-bottom: 6px;
+    padding-bottom: 10px;
     margin-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
   }
   .chip {
-    font-size: 11px;
-    padding: 4px 8px;
-    border-radius: 12px;
-    background: #1e293b;
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 16px;
+    background: #141e2b;
     color: #cbd5e1;
     white-space: nowrap;
     cursor: pointer;
+    border: 1px solid #1e293b;
   }
-  .chip.active { background: #15803d; color: #fff; }
+  .chip.active { background: #15803d; color: #fff; border-color: #22c55e; }
   .bird-list {
     flex: 1;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
   }
   .bird-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 10px;
-    background: #0f172a;
-    border-radius: 8px;
-    font-size: 13px;
+    padding: 13px 14px;
+    background: #0d131c;
+    border-radius: 12px;
+    font-size: 15px;
     cursor: pointer;
+    border: 1px solid transparent;
   }
-  .bird-item.active { border: 1px solid #4ade80; background: #142820; }
-  .bird-item span.fam { font-size: 11px; color: #94a3b8; }
+  .bird-item.active { border-color: #4ade80; background: #10251c; }
+  .bird-item span.fam { font-size: 12px; color: #94a3b8; }
 </style>
 </head>
 <body>
 
-<div class="device">
-  <div class="screen">
-    <div class="header">
-      <div class="title-box" id="openSearch">
-        <div class="bird-name">
-          <span id="birdName">載入中</span>
-          <span class="tag" id="birdTag"></span>
-        </div>
-        <div class="sub-info" id="indexMode">1/703 合唱 4</div>
+<div class="screen">
+  <div class="header">
+    <div class="title-box" id="openSearch">
+      <div class="bird-name">
+        <span id="birdName">載入中</span>
+        <span class="tag" id="birdTag"></span>
       </div>
-      <div class="right-info">
-        <div class="vol-text" id="volDisplay">音量 60%</div>
-        <div class="sub-info" id="dspDisplay">0/8 聲 v3.0</div>
-      </div>
+      <div class="sub-info" id="indexMode">1/703 合唱 4</div>
     </div>
+    <div class="right-info">
+      <button class="search-pill" id="openSearchBtn">🔍 名錄</button>
+      <div class="dsp-text" id="dspDisplay">0/8 聲 · v5</div>
+    </div>
+  </div>
 
-    <div class="viz-container" id="vizBox">
-      <canvas id="vizCanvas"></canvas>
-      <div class="tap-hint" id="startHint">點擊螢幕啟動<br>點左上角鳥名可搜尋 703 種</div>
-      <div class="paused-badge" id="pausedBadge">已暫停</div>
+  <div class="viz-container" id="vizBox">
+    <canvas id="vizCanvas"></canvas>
+    <div class="tap-hint" id="startHint">點擊螢幕啟動<br>點右上「名錄」可搜尋 703 種</div>
+    <div class="paused-badge" id="pausedBadge">已暫停</div>
+  </div>
+
+  <div class="bottom-deck">
+    <div class="vol-row">
+      <span class="vol-label">音量</span>
+      <input type="range" class="vol-slider" id="volSlider" min="0" max="100" step="1" value="60">
+      <span class="vol-val" id="volDisplay">60%</span>
     </div>
 
     <div class="controls">
@@ -258,25 +348,25 @@
         <div class="btn-sub">長按增音</div>
       </div>
     </div>
-
-    <!-- 搜尋與篩選視窗 -->
-    <div class="modal" id="searchModal">
-      <div class="modal-top">
-        <input type="text" class="search-input" id="searchInput" placeholder="搜尋鳥名、科名 (如: 藍鵲、鷹科)...">
-        <button class="close-btn" id="closeSearch">關閉</button>
-      </div>
-      <div class="filter-bar" id="filterBar">
-        <div class="chip active" data-f="">全部 (703)</div>
-        <div class="chip" data-f="特有種">特有種</div>
-        <div class="chip" data-f="特有亞種">特有亞種</div>
-        <div class="chip" data-f="留鳥">留鳥</div>
-        <div class="chip" data-f="猛禽">猛禽</div>
-        <div class="chip" data-f="貓頭鷹">貓頭鷹</div>
-        <div class="chip" data-f="畫眉">畫眉</div>
-      </div>
-      <div class="bird-list" id="birdList"></div>
-    </div>
   </div>
+</div>
+
+<!-- 全螢幕搜尋與篩選視窗 -->
+<div class="modal" id="searchModal">
+  <div class="modal-top">
+    <input type="text" class="search-input" id="searchInput" placeholder="搜尋鳥名、科名 (如: 藍鵲、鷹科)...">
+    <button class="close-btn" id="closeSearch">關閉</button>
+  </div>
+  <div class="filter-bar" id="filterBar">
+    <div class="chip active" data-f="">全部 (703)</div>
+    <div class="chip" data-f="特有種">特有種</div>
+    <div class="chip" data-f="特有亞種">特有亞種</div>
+    <div class="chip" data-f="留鳥">留鳥</div>
+    <div class="chip" data-f="猛禽">猛禽</div>
+    <div class="chip" data-f="貓頭鷹">貓頭鷹</div>
+    <div class="chip" data-f="畫眉">畫眉</div>
+  </div>
+  <div class="bird-list" id="birdList"></div>
 </div>
 
 <script>
@@ -335,8 +425,26 @@ const MODES = [
   { label: "獨奏", count: 1 },
   { label: "合唱 2", count: 2 },
   { label: "合唱 4", count: 4 },
-  { label: "臺灣森林隨機", count: 4, random: true }
+  { label: "森林隨機(自動)", count: 4, random: "auto" },
+  { label: "白天森林", count: 4, random: "day" },
+  { label: "夜間森林", count: 3, random: "night" }
 ];
+
+// 區分日行性與夜行性鳥類名單 (鵂鶹在臺灣白天也會叫，兩邊都收錄)
+const NOCTURNAL_NAMES = new Set(["夜鷺", "棕夜鷺", "黑冠麻鷺", "麻鷺", "大麻鷺", "山鷸"]);
+const NIGHT_BIRDS = TW_BIRDS.filter(b => b[2] === "貓頭鷹" || b[2] === "夜鷹" || NOCTURNAL_NAMES.has(b[0]));
+const DAY_BIRDS = TW_BIRDS.filter(b => (b[2] !== "貓頭鷹" && b[2] !== "夜鷹" && !NOCTURNAL_NAMES.has(b[0])) || b[0] === "鵂鶹");
+
+function isNightTime() {
+  const h = new Date().getHours();
+  return (h >= 18 || h < 6);
+}
+
+function getRandomBird(randomType) {
+  const useNight = (randomType === "night") || (randomType === "auto" && isNightTime());
+  const pool = useNight ? NIGHT_BIRDS : DAY_BIRDS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
 
 let audioCtx = null, masterGain = null, dryGain = null, wetGain = null, convolver = null, analyser = null, noiseBuffer = null;
 // 預設從「臺灣藍鵲」開始，若找不到則從第 0 隻開始
@@ -348,6 +456,7 @@ const elName = document.getElementById("birdName");
 const elTag = document.getElementById("birdTag");
 const elIndexMode = document.getElementById("indexMode");
 const elVol = document.getElementById("volDisplay");
+const elVolSlider = document.getElementById("volSlider");
 const elDsp = document.getElementById("dspDisplay");
 const elHint = document.getElementById("startHint");
 const elPaused = document.getElementById("pausedBadge");
@@ -422,17 +531,24 @@ function initAudio() {
 function updateUI() {
   const b = TW_BIRDS[currentIdx];
   const mode = MODES[currentModeIdx];
-  elName.textContent = mode.random ? "臺灣森林隨機" : b[0];
-  elTag.textContent = mode.random ? "703種" : b[3];
-  elTag.className = "tag";
-  if (!mode.random) {
+  if (mode.random) {
+    const nightNow = (mode.random === "night") || (mode.random === "auto" && isNightTime());
+    elName.textContent = nightNow ? "🌙 臺灣夜間森林" : "☀️ 臺灣白天森林";
+    elTag.textContent = nightNow ? `夜行 ${NIGHT_BIRDS.length}種` : `日行 ${DAY_BIRDS.length}種`;
+    elTag.className = "tag " + (nightNow ? "subendemic" : "endemic");
+    elIndexMode.textContent = `${mode.label} · ${nightNow ? "貓頭鷹/夜鷹/夜鷺" : "日間留候鳥"}`;
+  } else {
+    elName.textContent = b[0];
+    elTag.textContent = b[3];
+    elTag.className = "tag";
     if (b[3] === "特有種") elTag.classList.add("endemic");
     else if (b[3] === "特有亞種") elTag.classList.add("subendemic");
+    elIndexMode.textContent = `${currentIdx + 1}/${TW_BIRDS.length} ${mode.label} · ${b[1]}`;
   }
-  elIndexMode.textContent = `${currentIdx + 1}/${TW_BIRDS.length} ${mode.label} · ${b[1]}`;
-  elVol.textContent = `音量 ${volume}%`;
+  elVol.textContent = `${volume}%`;
+  if (elVolSlider && Number(elVolSlider.value) !== volume) elVolSlider.value = volume;
   const dspLoad = isPaused ? 4 : Math.min(98, 12 + activeVoices * 11);
-  elDsp.textContent = `${activeVoices}/8 聲 DSP ${dspLoad}% · v3`;
+  elDsp.textContent = `${activeVoices}/8 聲 · DSP ${dspLoad}% · v5`;
   elPaused.style.display = isPaused ? "block" : "none";
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
 }
@@ -654,24 +770,27 @@ function triggerBirdCall(birdEntry, delayOffset = 0, panVal = 0) {
 function scheduleNextBurst() {
   if (!isStarted || isPaused) return;
   const mode = MODES[currentModeIdx];
+  const nightNow = mode.random && ((mode.random === "night") || (mode.random === "auto" && isNightTime()));
   const calls = Math.min(mode.count, 1 + Math.floor(Math.random() * mode.count));
   for (let i = 0; i < calls; i++) {
     const bird = mode.random
-      ? TW_BIRDS[Math.floor(Math.random() * TW_BIRDS.length)]
+      ? getRandomBird(mode.random)
       : TW_BIRDS[currentIdx];
-    const delay = i * (0.15 + Math.random() * 0.45);
+    const delay = i * (nightNow ? (0.4 + Math.random() * 0.9) : (0.15 + Math.random() * 0.45));
     const pan = mode.count === 1 ? 0 : (Math.random() * 1.6 - 0.8);
     triggerBirdCall(bird, delay, pan);
   }
-  loopTimer = setTimeout(scheduleNextBurst, 1200 + Math.random() * 2200);
+  const waitMs = nightNow ? (2400 + Math.random() * 3200) : (1200 + Math.random() * 2200);
+  loopTimer = setTimeout(scheduleNextBurst, waitMs);
 }
 
 function startLoop() { clearTimeout(loopTimer); scheduleNextBurst(); }
 
 function drawVisualizer() {
   requestAnimationFrame(drawVisualizer);
-  const w = canvas.width = canvas.clientWidth * 2;
-  const h = canvas.height = canvas.clientHeight * 2;
+  const dpr = Math.min(window.devicePixelRatio || 2, 3);
+  const w = canvas.width = Math.floor(canvas.clientWidth * dpr);
+  const h = canvas.height = Math.floor(canvas.clientHeight * dpr);
   ctx.fillStyle = "rgba(5, 7, 10, 0.25)";
   ctx.fillRect(0, 0, w, h);
   if (!analyser) return;
@@ -731,7 +850,7 @@ bindButton(document.getElementById("btnNext"),
 document.getElementById("vizBox").addEventListener("pointerdown", () => {
   initAudio();
   if (!isPaused) {
-    const bird = MODES[currentModeIdx].random ? TW_BIRDS[Math.floor(Math.random() * TW_BIRDS.length)] : TW_BIRDS[currentIdx];
+    const bird = MODES[currentModeIdx].random ? getRandomBird(MODES[currentModeIdx].random) : TW_BIRDS[currentIdx];
     triggerBirdCall(bird, 0, 0);
   }
 });
@@ -779,6 +898,12 @@ document.getElementById("filterBar").addEventListener("click", (e) => {
 });
 
 document.getElementById("openSearch").onclick = () => { modal.classList.add("open"); renderList(); };
+document.getElementById("openSearchBtn").onclick = () => { modal.classList.add("open"); renderList(); };
+elVolSlider.addEventListener("input", (e) => {
+  initAudio();
+  volume = Number(e.target.value);
+  updateUI();
+});
 document.getElementById("closeSearch").onclick = () => modal.classList.remove("open");
 searchInput.oninput = renderList;
 
