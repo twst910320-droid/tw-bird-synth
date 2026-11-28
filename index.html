@@ -152,7 +152,7 @@
     </div>
     <div class="right-info">
       <button class="search-pill" id="openSearchBtn">🔍 名錄</button>
-      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro</div>
+      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v2</div>
     </div>
   </div>
 
@@ -376,7 +376,7 @@ function updateUI() {
 
   elVol.textContent = `${volume}%`;
   if (elVolSlider && Number(elVolSlider.value) !== volume) elVolSlider.value = volume;
-  elDsp.textContent = `${totalVoices()}/6 聲 · Pro`;
+  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v2`;
   elPaused.style.display = isPaused ? "block" : "none";
 
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
@@ -471,15 +471,26 @@ async function playBirdVoice(birdEntry, delayMs = 0, panVal = 0, isChorus = fals
       triggerDspFallback(birdEntry, 0, panVal);
     });
 
-    // 合唱模式時每段最長播 8 秒就自然淡出，避免多軌一直疊加太吵
+    // 若錄音檔超過 10 秒，自動略過開頭 1.8 秒（避開常見錄音前段空白）
+    audio.addEventListener("loadedmetadata", () => {
+      if (isFinite(audio.duration) && audio.duration > 10) {
+        try { audio.currentTime = Math.min(2.0, audio.duration * 0.12); } catch (e) {}
+      }
+    }, { once: true });
+
+    // 合唱/隨機模式：等「真正開始播音 (playing)」後才開始計時，並延長至 11~16 秒再自然淡出
     if (isChorus) {
-      setTimeout(() => {
-        if (!activeRealAudios.has(audio)) return;
-        const fade = setInterval(() => {
-          if (audio.volume > 0.05) audio.volume = Math.max(0, audio.volume - 0.05);
-          else { clearInterval(fade); audio.pause(); cleanup(); }
-        }, 80);
-      }, 5500 + Math.random() * 3500);
+      let fadeTimer = null;
+      audio.addEventListener("playing", () => {
+        if (fadeTimer) return;
+        fadeTimer = setTimeout(() => {
+          if (!activeRealAudios.has(audio)) return;
+          const fade = setInterval(() => {
+            if (audio.volume > 0.05) audio.volume = Math.max(0, audio.volume - 0.04);
+            else { clearInterval(fade); audio.pause(); cleanup(); }
+          }, 90);
+        }, 11000 + Math.random() * 5000);
+      }, { once: true });
     }
 
     audio.play().catch(() => {
@@ -621,7 +632,7 @@ function scheduleNextBurst() {
       const pan = Math.random() * 1.6 - 0.8;
       playBirdVoice(bird, delayMs, pan, true);
     }
-    const waitMs = nightNow ? (3800 + Math.random() * 3500) : (2200 + Math.random() * 2600);
+    const waitMs = nightNow ? (5500 + Math.random() * 3500) : (4500 + Math.random() * 3500);
     loopTimer = setTimeout(scheduleNextBurst, waitMs);
   }
 }
