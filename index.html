@@ -56,10 +56,31 @@
   .search-pill:active { background: #1e293b; border-color: #4ade80; }
   .dsp-text { font-size: 11px; color: #64748b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
+  /* 音源模式切換列 (真實 / DSP / 混合) */
+  .engine-switch {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    margin-top: 10px; background: #0c131d; border: 1px solid #1e293b;
+    border-radius: 12px; padding: 4px; z-index: 2;
+  }
+  .eng-btn {
+    background: transparent; border: none; color: #94a3b8;
+    border-radius: 8px; padding: 7px 4px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .eng-btn.active {
+    background: #15803d; color: #fff; box-shadow: 0 2px 8px rgba(21, 128, 61, 0.4);
+  }
+  .eng-btn[data-eng="dsp"].active {
+    background: #b45309; box-shadow: 0 2px 8px rgba(180, 83, 9, 0.4);
+  }
+  .eng-btn[data-eng="mix"].active {
+    background: #0369a1; box-shadow: 0 2px 8px rgba(3, 105, 161, 0.4);
+  }
+
   /* 真實音源狀態列 */
   .source-bar {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    margin-top: 10px; padding: 8px 12px; background: #0c131d; border: 1px solid #1e293b;
+    margin-top: 6px; padding: 7px 12px; background: #0c131d; border: 1px solid #1e293b;
     border-radius: 12px; font-size: 12px; z-index: 2;
   }
   .src-status { color: #94a3b8; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -152,8 +173,15 @@
     </div>
     <div class="right-info">
       <button class="search-pill" id="openSearchBtn">🔍 名錄</button>
-      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v2</div>
+      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v3</div>
     </div>
+  </div>
+
+  <!-- 音源一鍵切換列 -->
+  <div class="engine-switch" id="engineSwitch">
+    <button class="eng-btn active" data-eng="real">🎙 真實錄音</button>
+    <button class="eng-btn" data-eng="dsp">🎛 純 DSP</button>
+    <button class="eng-btn" data-eng="mix">🔀 混合模式</button>
   </div>
 
   <!-- 真實音源資訊與離線收藏列 -->
@@ -258,6 +286,7 @@ let recIndexMap = {}; // 記錄每隻鳥目前選到第幾段錄音
 let audioCtx = null, masterGain = null, dryGain = null, wetGain = null, convolver = null, analyser = null;
 let currentIdx = Math.max(0, TW_BIRDS.findIndex(b => b[0] === "臺灣藍鵲"));
 let currentModeIdx = 0; // 預設獨奏，方便先聽清楚真實鳥叫
+let engineMode = "real"; // "real" | "dsp" | "mix"
 let volume = 75;
 let isStarted = false, isPaused = false, loopTimer = null;
 let activeRealAudios = new Set();
@@ -376,7 +405,7 @@ function updateUI() {
 
   elVol.textContent = `${volume}%`;
   if (elVolSlider && Number(elVolSlider.value) !== volume) elVolSlider.value = volume;
-  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v2`;
+  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v3`;
   elPaused.style.display = isPaused ? "block" : "none";
 
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
@@ -440,6 +469,20 @@ async function playBirdVoice(birdEntry, delayMs = 0, panVal = 0, isChorus = fals
     if (isPaused || totalVoices() >= 6) return;
   }
 
+  // 純 DSP 模式：直接觸發物理合成，零延遲最熱鬧
+  if (engineMode === "dsp") {
+    setSrcStatus(`🎛 純 DSP 合成 · ${name} (${birdEntry[2]})`, "dsp");
+    triggerDspFallback(birdEntry, 0, panVal);
+    return;
+  }
+
+  // 混合模式：獨奏時同時疊加一點 DSP 應和；合唱/隨機時隨機穿插真實錄音與 DSP
+  if (engineMode === "mix" && isChorus && Math.random() < 0.5) {
+    setSrcStatus(`🔀 混合穿插 DSP · ${name}`, "dsp");
+    triggerDspFallback(birdEntry, 0, panVal);
+    return;
+  }
+
   const recs = await fetchRealRecordings(sci);
   if (isPaused) return;
 
@@ -493,7 +536,11 @@ async function playBirdVoice(birdEntry, delayMs = 0, panVal = 0, isChorus = fals
       }, { once: true });
     }
 
-    audio.play().catch(() => {
+    audio.play().then(() => {
+      if (engineMode === "mix" && !isChorus) {
+        triggerDspFallback(birdEntry, 0.5, (Math.random() - 0.5) * 0.8);
+      }
+    }).catch(() => {
       cleanup();
       triggerDspFallback(birdEntry, 0, panVal);
     });
@@ -616,14 +663,25 @@ function scheduleNextBurst() {
   const mode = MODES[currentModeIdx];
   const nightNow = mode.random && ((mode.random === "night") || (mode.random === "auto" && isNightTime()));
 
-  if (mode.count === 1) {
-    // 獨奏模式：若目前沒有聲音在播才觸發下一段
+  if (engineMode === "dsp") {
+    // 純 DSP 模式：恢復原本熱鬧流暢的短間隔節奏
+    const calls = Math.min(mode.count, 1 + Math.floor(Math.random() * mode.count));
+    for (let i = 0; i < calls; i++) {
+      const bird = mode.random ? getRandomBird(mode.random) : TW_BIRDS[currentIdx];
+      const delayMs = i * (nightNow ? (400 + Math.random() * 800) : (150 + Math.random() * 450));
+      const pan = mode.count === 1 ? 0 : (Math.random() * 1.6 - 0.8);
+      playBirdVoice(bird, delayMs, pan, mode.count > 1);
+    }
+    const waitMs = nightNow ? (2400 + Math.random() * 3000) : (1200 + Math.random() * 2000);
+    loopTimer = setTimeout(scheduleNextBurst, waitMs);
+  } else if (mode.count === 1) {
+    // 真實/混合 獨奏模式：若目前沒有聲音在播才觸發下一段
     if (totalVoices() === 0) {
       playBirdVoice(TW_BIRDS[currentIdx], 0, 0, false);
     }
     loopTimer = setTimeout(scheduleNextBurst, 3500);
   } else {
-    // 合唱或森林隨機模式：錯開時間多隻齊鳴
+    // 真實/混合 合唱或森林隨機模式：錯開時間多隻齊鳴
     const slots = Math.max(0, mode.count - totalVoices());
     const toSpawn = Math.min(slots, 1 + Math.floor(Math.random() * 2));
     for (let i = 0; i < toSpawn; i++) {
@@ -740,6 +798,18 @@ document.getElementById("vizBox").addEventListener("pointerdown", () => {
     const bird = mode.random ? getRandomBird(mode.random) : TW_BIRDS[currentIdx];
     playBirdVoice(bird, 0, 0, mode.count > 1);
   }
+});
+
+// 音源模式切換 (真實 / 純 DSP / 混合)
+document.getElementById("engineSwitch").addEventListener("click", (e) => {
+  const btn = e.target.closest(".eng-btn");
+  if (!btn) return;
+  initAudio();
+  engineMode = btn.dataset.eng;
+  document.querySelectorAll(".eng-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  stopAllRealAudios();
+  if (!isPaused) startLoop();
 });
 
 // 換一段錄音
