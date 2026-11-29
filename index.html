@@ -173,7 +173,7 @@
     </div>
     <div class="right-info">
       <button class="search-pill" id="openSearchBtn">🔍 名錄</button>
-      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v5</div>
+      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v6</div>
     </div>
   </div>
 
@@ -444,7 +444,7 @@ function updateUI() {
 
   elVol.textContent = `${volume}%`;
   if (elVolSlider && Number(elVolSlider.value) !== volume) elVolSlider.value = volume;
-  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v5`;
+  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v6`;
   elPaused.style.display = isPaused ? "block" : "none";
 
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
@@ -626,8 +626,8 @@ function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift, accent
   let walk = 0;
   let lpNoise = 0;
   let chiffLp = 0;
-  // 2階動態共振峰濾波器狀態 (模擬鳥喙開合與氣管共鳴)
-  let fLow = 0, fBand = 0;
+  // 絕對穩定的 2 階動態鳥喙低通濾波器狀態 (永不發散爆音)
+  let lp1 = 0, lp2 = 0;
 
   const f0 = fBase * pitchShift;
   const span = bird.span;
@@ -720,20 +720,17 @@ function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift, accent
     chiffLp = chiffLp * 0.65 + white * 0.35;
     const breathSig = lpNoise * bird.breath * env + chiffLp * (bird.breath * 1.4 + 0.08) * chiffEnv;
 
-    // 7. 鳥喙開合動態共振峰濾波 (State-Variable Filter)
-    // 音量大時鳥喙張開 -> 高頻變亮；起音與尾音鳥喙收合 -> 溫潤柔和
-    const beakOpen = 0.75 + 0.55 * env;
-    const fc = Math.min(sr * 0.38, f * 1.65 * beakOpen);
-    const fCoeff = 2 * Math.sin(Math.PI * Math.min(0.45, fc / sr));
-    const qDamp = 0.72; // 溫潤不過度尖銳
+    // 7. 鳥喙開合動態低通濾波 (採用絕對穩定的 Matched-Z 係數，高頻鳴禽絕不發散爆音)
+    const fc = Math.min(sr * 0.35, f * (1.2 + 1.1 * env));
+    const alpha = 1 - Math.exp((-2 * Math.PI * fc) / sr);
     const input = raw + breathSig;
-    fLow += fCoeff * fBand;
-    const fHigh = input - fLow - qDamp * fBand;
-    fBand += fCoeff * fHigh;
+    lp1 += alpha * (input - lp1);
+    lp2 += alpha * (lp1 - lp2);
 
-    // 混合 65% 低通溫潤體 + 35% 帶通共振峰
-    const shaped = fLow * 0.65 + fBand * 0.35;
-    out[i] = shaped * env * accent * 0.36;
+    // 雙重防護：防 NaN 與硬體防破音限幅
+    let val = lp2 * env * accent * 0.38;
+    if (!Number.isFinite(val)) val = 0;
+    out[i] = Math.max(-0.85, Math.min(0.85, val));
   }
   return buf;
 }
