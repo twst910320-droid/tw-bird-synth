@@ -173,7 +173,7 @@
     </div>
     <div class="right-info">
       <button class="search-pill" id="openSearchBtn">🔍 名錄</button>
-      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v3</div>
+      <div class="dsp-text" id="dspDisplay">0/6 聲 · Pro v4</div>
     </div>
   </div>
 
@@ -405,7 +405,7 @@ function updateUI() {
 
   elVol.textContent = `${volume}%`;
   if (elVolSlider && Number(elVolSlider.value) !== volume) elVolSlider.value = volume;
-  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v3`;
+  elDsp.textContent = `${totalVoices()}/6 聲 · Pro v4`;
   elPaused.style.display = isPaused ? "block" : "none";
 
   if (masterGain) masterGain.gain.setTargetAtTime(volume / 100, audioCtx.currentTime, 0.05);
@@ -628,6 +628,75 @@ function renderSyllableBuffer(ctx, bird, sylType, dur, fBase, pitchShift) {
   return buf;
 }
 
+function generatePhrasePlan(bird) {
+  const [minN, maxN] = bird.phraseLen;
+  const count = minN + Math.floor(Math.random() * (maxN - minN + 1));
+  const plan = [];
+
+  for (let i = 0; i < count; i++) {
+    let type = "arch";
+    let dur = 0.14 / bird.speed;
+    let gap = 0.08 / bird.speed;
+    let pShift = 0.92 + Math.random() * 0.16;
+
+    if (bird.style === "melodic") {
+      const pool = ["up", "arch", "trill", "down"];
+      type = (i === 0) ? "up" : (i === count - 1 ? "down" : pool[Math.floor(Math.random() * pool.length)]);
+      dur = (type === "trill" ? 0.24 : 0.15) / bird.speed;
+      gap = (0.05 + Math.random() * 0.09) / bird.speed;
+    } else if (bird.style === "warble") {
+      type = (i % 3 === 1) ? "trill" : (Math.random() > 0.5 ? "up" : "down");
+      dur = (0.065 + Math.random() * 0.06) / bird.speed;
+      gap = (0.03 + Math.random() * 0.05) / bird.speed;
+      pShift = 0.85 + Math.random() * 0.30;
+    } else if (bird.style === "magpie") {
+      type = "magpie";
+      dur = (0.16 + Math.random() * 0.10) / bird.speed;
+      gap = (0.14 + Math.random() * 0.12) / bird.speed;
+      pShift = (i === 0) ? 1.08 : (0.94 + Math.random() * 0.12);
+    } else if (bird.style === "quack" || bird.style === "crow") {
+      type = "caw";
+      dur = (0.16 + Math.random() * 0.10) / bird.speed;
+      gap = (0.10 + Math.random() * 0.12) / bird.speed;
+    } else if (bird.style === "hoot") {
+      type = "hoot";
+      dur = (i === 0 ? 0.32 : 0.45) / bird.speed;
+      gap = (0.28 + Math.random() * 0.15);
+      pShift = (i === 0) ? 1.04 : 0.95;
+    } else if (bird.style === "coo") {
+      type = "coo";
+      dur = (i === 1 ? 0.34 : 0.18) / bird.speed;
+      gap = 0.12;
+      pShift = (i === 1) ? 1.06 : 0.96;
+    } else if (bird.style === "cuckoo") {
+      type = "hoot";
+      dur = 0.22;
+      gap = 0.18;
+      pShift = (i === 0) ? 1.18 : 0.94;
+    } else if (bird.style === "scream") {
+      type = "scream";
+      dur = 0.55 + Math.random() * 0.25;
+      gap = 0.35;
+    } else if (bird.style === "wood") {
+      type = "wood";
+      dur = 0.075;
+      gap = 0.11 + Math.random() * 0.03;
+      pShift = 0.98 + Math.random() * 0.04;
+    } else if (bird.style === "pipe") {
+      type = (Math.random() > 0.4) ? "up" : "arch";
+      dur = 0.13 / bird.speed;
+      gap = 0.09 / bird.speed;
+    } else if (bird.style === "night") {
+      type = "up";
+      dur = 0.07;
+      gap = 0.45;
+    }
+
+    plan.push({ type, dur, gap, pShift });
+  }
+  return plan;
+}
+
 function triggerDspFallback(birdEntry, delayOffset = 0, panVal = 0) {
   if (!audioCtx || isPaused || totalVoices() >= 6) return;
   const bird = getBirdParams(birdEntry);
@@ -635,24 +704,23 @@ function triggerDspFallback(birdEntry, delayOffset = 0, panVal = 0) {
   activeDspVoices++;
   updateUI();
 
+  const dist = 0.45 + Math.random() * 0.55;
   const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
   const vDry = audioCtx.createGain(), vWet = audioCtx.createGain();
-  vDry.gain.value = 0.7; vWet.gain.value = 0.5;
+  vDry.gain.value = dist;
+  vWet.gain.value = 0.35 + (1 - dist) * 0.95;
   if (panner) { panner.pan.value = panVal; panner.connect(vDry); panner.connect(vWet); }
   vDry.connect(dryGain); vWet.connect(convolver);
   const dest = panner || vDry;
 
-  const [minN, maxN] = bird.phraseLen;
-  const count = minN + Math.floor(Math.random() * (maxN - minN + 1));
+  const plan = generatePhrasePlan(bird);
   let t = now;
   const basePitch = bird.fCenter * (0.95 + Math.random() * 0.10);
-  for (let i = 0; i < count; i++) {
-    const type = bird.style === "melodic" ? (i === 0 ? "up" : "arch") : (bird.style === "warble" ? "up" : bird.style);
-    const dur = (bird.style === "scream" ? 0.55 : bird.style === "wood" ? 0.08 : 0.16) / bird.speed;
-    const buf = renderSyllableBuffer(audioCtx, bird, type, dur, basePitch, 0.94 + Math.random() * 0.12);
+  for (const note of plan) {
+    const buf = renderSyllableBuffer(audioCtx, bird, note.type, note.dur, basePitch, note.pShift);
     const src = audioCtx.createBufferSource();
     src.buffer = buf; src.connect(dest); src.start(t);
-    t += dur + 0.10 / bird.speed;
+    t += note.dur + note.gap;
   }
   setTimeout(() => { activeDspVoices = Math.max(0, activeDspVoices - 1); updateUI(); }, Math.max(250, (t - audioCtx.currentTime) * 1000 + 200));
 }
